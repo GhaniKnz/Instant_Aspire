@@ -1,0 +1,157 @@
+:root {
+    --ig-bg: #05060b;
+    --ig-card: rgba(8, 10, 19, 0.9);
+    --ig-border: rgba(255, 255, 255, 0.08);
+    --ig-text: #f4f6ff;
+    --ig-muted: #97a4c6;
+    --ig-accent-start: #ff5f1f;
+    --ig-accent-end: #7a5bff;
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap');
+
+body,
+#kc-login {
+    font-family: 'Poppins', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: radial-gradient(circle at 20% 20%, rgba(255, 95, 31, 0.12), transparent 45%),
+        radial-gradient(circle at 80% 0%, rgba(122, 91, 255, 0.15), transparent 40%),
+        linear-gradient(135deg, #04050a, #080c17 50%, #04050a);
+    color: var(--ig-text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+}
+
+#kc-header {
+    text-align: center;
+    margin-bottom: 1.2rem;
+}
+
+#kc-header-wrapper {
+    font-weight: 600;
+    letter-spacing: 0.4em;
+    color: #fefefe;
+    text-transform: uppercase;
+}
+
+#kc-page-title {
+    display: none;
+}
+
+#kc-content {
+    width: 100%;
+}
+
+#kc-content-wrapper {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 420px));
+    gap: 1.5rem;
+    align-items: center;
+    justify-content: center;
+}
+
+.login-hero {
+    background: linear-gradient(135deg, rgba(255, 95, 31, 0.2), rgba(122, 91, 255, 0.15));
+    border: 1px solid var(--ig-border);
+    border-radius: 28px;
+    padding: 1.8rem;
+    box-shadow: 0 25px 45px rgba(0, 0, 0, 0.35);
+}
+
+.login-hero h2 {
+    margin: 0 0 0.6rem;
+    font-size: 1.8rem;
+}
+
+.login-hero p {
+    margin: 0;
+    color: var(--ig-muted);
+    line-height: 1.6;
+}
+
+#kc-form {
+    background: var(--ig-card);
+    border-radius: 32px;
+    border: 1px solid var(--ig-border);
+    padding: 2.25rem;
+    box-shadow: 0 35px 55px rgba(3, 5, 12, 0.7);
+    width: clamp(320px, 40vw, 520px);
+}
+
+.login-pf-page .card-pf {
+    box-shadow: none;
+    background: transparent;
+}
+
+#kc-form label {
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    font-size: 0.75rem;
+    color: var(--ig-muted);
+}
+
+.form-control {
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(5, 6, 11, 0.7);
+    padding: 0.85rem 1rem;
+    color: var(--ig-text);
+    font-size: 1rem;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+}
+
+.login-pf-settings {
+    color: var(--ig-muted);
+}
+
+.btn-primary {
+    border: none;
+    border-radius: 999px;
+    padding: 0.9rem 1.5rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    background: linear-gradient(120deg, var(--ig-accent-start), var(--ig-accent-end));
+    box-shadow: 0 20px 35px rgba(255, 95, 31, 0.35);
+    width: 100%;
+}
+
+.btn-primary:hover {
+    filter: brightness(1.05);
+}
+
+#kc-info, .kc-feedback-text, .alert {
+    color: var(--ig-muted);
+}
+
+a {
+    color: var(--ig-accent-end);
+}
+
+a:hover {
+    color: var(--ig-accent-start);
+}
+
+#kc-form-login .form-group {
+    margin-bottom: 1.25rem;
+}
+
+.login-pf-settings {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+}
+
+.login-pf-signup a {
+    color: var(--ig-text);
+    font-weight: 500;
+}
+
+.checkbox {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}

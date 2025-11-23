@@ -1,0 +1,214 @@
+@page "/admin/games"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = RoleNames.AdminOnly)]
+@using Aspire.WebApp.Clients
+@inject IGameClient GameClient
+@inject ILogger<GamesAdmin> Logger
+
+<PageTitle>Administration des jeux</PageTitle>
+
+<div class="admin-games">
+    <section class="list">
+        <div class="header">
+            <div>
+                <h1>Gestion des jeux</h1>
+                <p>Créez, modifiez ou supprimez les titres visibles dans le catalogue.</p>
+            </div>
+            <button class="btn-primary" @onclick="StartCreate">Nouveau jeu</button>
+        </div>
+
+        @if (isLoading)
+        {
+            <p>Chargement...</p>
+        }
+        else if (!string.IsNullOrWhiteSpace(loadError))
+        {
+            <p class="error">@loadError</p>
+        }
+        else
+        {
+            <table>
+                <thead>
+                    <tr>
+                        <th>Titre</th>
+                        <th>Plateforme</th>
+                        <th>Genre</th>
+                        <th>Éditeur</th>
+                        <th>Prix</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var game in games)
+                    {
+                        <tr>
+                            <td>@game.Title</td>
+                            <td>@game.Platform</td>
+                            <td>@game.Genre</td>
+                            <td>@game.Publisher</td>
+                            <td>@FormatPrice(game.Price)</td>
+                            <td>
+                                <button class="btn-ghost" @onclick="() => StartEdit(game)">Éditer</button>
+                                <button class="danger" @onclick="() => DeleteGameAsync(game)">Supprimer</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+
+    @if (showForm)
+    {
+        <section class="editor">
+            <h2>@(editingId.HasValue ? "Modifier" : "Créer") un jeu</h2>
+            <GameForm Model="formModel"
+                      IsNew="@(!editingId.HasValue)"
+                      IsBusy="@isSaving"
+                      OnSave="PersistGameAsync"
+                      OnCancel="CancelEdit" />
+            @if (!string.IsNullOrWhiteSpace(editorError))
+            {
+                <p class="error">@editorError</p>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    private readonly List<GameSummary> games = [];
+    private bool isLoading = true;
+    private bool isSaving;
+    private bool showForm;
+    private int? editingId;
+    private SaveGameRequest formModel = new();
+    private string? loadError;
+    private string? editorError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadGamesAsync();
+    }
+
+    private async Task LoadGamesAsync()
+    {
+        isLoading = true;
+        loadError = null;
+        try
+        {
+            var result = await GameClient.GetGamesAsync();
+            games.Clear();
+            games.AddRange(result);
+        }
+        catch (HttpRequestException ex)
+        {
+            loadError = "Impossible de récupérer les jeux.";
+            Logger.LogError(ex, "admin load games failed");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void StartCreate()
+    {
+        showForm = true;
+        editingId = null;
+        editorError = null;
+        formModel = new SaveGameRequest();
+    }
+
+    private async Task StartEdit(GameSummary summary)
+    {
+        var detail = await GameClient.GetGameDetailAsync(summary.Id);
+        if (detail is null)
+        {
+            editorError = "Impossible de charger le jeu sélectionné.";
+            return;
+        }
+
+        showForm = true;
+        editingId = detail.Id;
+        formModel = new SaveGameRequest
+        {
+            Title = detail.Title,
+            Subtitle = detail.Subtitle,
+            Platform = detail.Platform,
+            Genre = detail.Genre,
+            Publisher = detail.Publisher,
+            ReleaseDate = detail.ReleaseDate,
+            Price = detail.Price,
+            ThumbnailUrl = detail.ThumbnailUrl,
+            CoverUrl = detail.CoverUrl,
+            DescriptionShort = detail.DescriptionShort,
+            DescriptionLong = detail.DescriptionLong,
+            Tags = detail.Tags
+        };
+    }
+
+    private async Task PersistGameAsync(SaveGameRequest request)
+    {
+        isSaving = true;
+        editorError = null;
+        try
+        {
+            if (editingId.HasValue)
+            {
+                await GameClient.UpdateGameAsync(editingId.Value, request);
+            }
+            else
+            {
+                await GameClient.CreateGameAsync(request);
+            }
+
+            showForm = false;
+            await LoadGamesAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            editorError = "Impossible d'enregistrer le jeu.";
+            Logger.LogError(ex, "admin save game failed");
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void CancelEdit()
+    {
+        showForm = false;
+        editorError = null;
+    }
+
+    private async Task DeleteGameAsync(GameSummary summary)
+    {
+        var confirm = await JsRuntime.InvokeAsync<bool>("confirm", $"Supprimer « {summary.Title} » ?");
+        if (!confirm)
+        {
+            return;
+        }
+
+        try
+        {
+            await GameClient.DeleteGameAsync(summary.Id);
+            await LoadGamesAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            editorError = "Suppression impossible.";
+            Logger.LogError(ex, "admin delete failed");
+        }
+    }
+
+    [Inject]
+    private IJSRuntime JsRuntime { get; set; } = default!;
+
+    private static string FormatPrice(decimal? price) => price switch
+    {
+        null => "N.C.",
+        0 => "Gratuit",
+        _ => $"{price:0.00} €"
+    };
+}

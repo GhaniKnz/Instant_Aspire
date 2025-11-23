@@ -1,0 +1,12 @@
+@* Conteneur d'icône générique pour harmoniser la taille et l'accessibilité *@
+<span class="@ComputedClass" role="img" aria-label="@Title">
+    @ChildContent
+</span>
+
+@code {
+    [Parameter] public string CssClass { get; set; } = "icon icon-primary";
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string ComputedClass => CssClass;
+}

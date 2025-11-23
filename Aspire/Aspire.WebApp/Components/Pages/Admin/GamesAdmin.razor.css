@@ -1,0 +1,51 @@
+:host {
+    display: block;
+}
+
+.admin-games {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+}
+
+.list {
+    border-radius: 28px;
+    padding: 2rem;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(8, 10, 19, 0.85);
+}
+
+.list table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1rem;
+}
+
+.list th,
+.list td {
+    text-align: left;
+    padding: 0.75rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.list thead {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.75rem;
+    color: #97a4c6;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.editor {
+    border-radius: 28px;
+    padding: 2rem;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(15, 18, 32, 0.85);
+}

@@ -1,0 +1,27 @@
+@using System.Globalization
+
+<div class="badge-grid">
+    @foreach (var badge in Badges)
+    {
+        var unlockedClass = badge.IsUnlocked ? "badge-item unlocked" : "badge-item locked";
+        <div class="@unlockedClass">
+            <div class="badge-icon">@badge.Icon</div>
+            <div class="badge-body">
+                <h5>@badge.Name</h5>
+                <p>@badge.Description</p>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public IReadOnlyList<UserBadge> Badges { get; set; } =
+    [
+        new("Explorateur", "3 jeux consult�s", "�?�", true),
+        new("Bienfaiteur", "50� vers�s aux assos", "�?�", false),
+        new("Vitesse Lumi�re", "5 jeux ajout�s au catalogue", "�?�", true)
+    ];
+
+    public sealed record UserBadge(string Name, string Description, string Icon, bool IsUnlocked);
+}

@@ -1,0 +1,40 @@
+@page "/db"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = RoleNames.AdminOnly)]
+
+<PageTitle>Base de données</PageTitle>
+
+<section class="db-page">
+    <div class="header">
+        <h1>Accès base de données</h1>
+        <p>SQL Server est orchestré par Aspire (container <strong>sqldb</strong>). Connectez-vous avec vos outils habituels.</p>
+    </div>
+
+    <div class="info-grid">
+        <article>
+            <h3>Paramètres de connexion</h3>
+            <ul>
+                <li><strong>Serveur :</strong> localhost,1433</li>
+                <li><strong>Base :</strong> MyAppDb</li>
+                <li><strong>User :</strong> sa</li>
+                <li><strong>Password :</strong> Your_password123 (à remplacer en prod)</li>
+            </ul>
+        </article>
+        <article>
+            <h3>Outils conseillés</h3>
+            <ul>
+                <li>SSMS / Azure Data Studio</li>
+                <li>DBeaver / TablePlus</li>
+                <li>Bruno/Postman pour tester l'API</li>
+            </ul>
+        </article>
+        <article>
+            <h3>Maintenance rapide</h3>
+            <ul>
+                <li>Les migrations EF Core sont appliquées au démarrage de l'ApiService.</li>
+                <li>Pour repartir à zéro : supprimer le volume SQL puis relancer l'AppHost.</li>
+                <li>Table principale : <strong>T_Games</strong> (galerie, éditions, fonctionnalités).</li>
+            </ul>
+        </article>
+    </div>
+</section>

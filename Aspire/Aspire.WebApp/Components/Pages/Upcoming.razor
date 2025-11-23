@@ -1,0 +1,211 @@
+@page "/upcoming"
+@using Microsoft.AspNetCore.Authorization
+@using System.Globalization
+@using System.Linq
+@attribute [Authorize(Roles = RoleNames.ReaderOrAdmin)]
+@using Aspire.WebApp.Services
+@inject IGameClient GameClient
+@inject GameStateService GameState
+@inject ILogger<Upcoming> Logger
+
+<PageTitle>Prochaines sorties</PageTitle>
+
+<div class="upcoming-page">
+    <section class="upcoming-hero">
+        <div>
+            <p class="badge">Release radar</p>
+            <h1>Préparez vos lancements comme sur Instant Gaming.</h1>
+            <p>
+                Cette vue regroupe les titres datés sur les douze prochains mois. Filtrez par plateforme et gardez un
+                œil sur les arrivées critiques pour vos opérations.
+            </p>
+            <div class="hero-actions">
+                <a class="btn-primary" href="/games">Voir le catalogue</a>
+                <a class="btn-ghost" href="/favorites">Mes favoris</a>
+            </div>
+        </div>
+        <div class="hero-metrics">
+            <article>
+                <span class="label">Titres suivis</span>
+                <h3>@upcomingGames.Count</h3>
+                <small>dans les 12 prochains mois</small>
+            </article>
+            <article>
+                <span class="label">Plateforme filtrée</span>
+                <h3>@(string.IsNullOrWhiteSpace(filter.Platform) ? "Toutes" : filter.Platform)</h3>
+                <small>Pillule inspirée d'Instant Gaming</small>
+            </article>
+        </div>
+    </section>
+
+    <section class="platform-bar">
+        @foreach (var pill in PlatformFilterProvider.Default)
+        {
+            <button class="@GetPlatformButtonClass(pill.Key)" @onclick="() => ApplyPlatformFilter(pill.Key)">
+                <span class="icon">@pill.Icon</span>
+                <span>@pill.Label</span>
+            </button>
+        }
+    </section>
+
+    <section class="timeline">
+        @if (isLoading)
+        {
+            <div class="skeleton-timeline">
+                @for (var i = 0; i < 3; i++)
+                {
+                    <div class="skeleton-row"></div>
+                }
+            </div>
+        }
+        else if (!string.IsNullOrWhiteSpace(error))
+        {
+            <div class="placeholder error">
+                <h2>Impossible de charger les sorties à venir</h2>
+                <p>@error</p>
+            </div>
+        }
+        else if (timelineGroups.Count == 0)
+        {
+            <div class="placeholder">
+                <h2>Aucune sortie planifiée</h2>
+                <p>Ajoutez des jeux avec une date future dans la page Gestion des jeux pour alimenter ce radar.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var group in timelineGroups)
+            {
+                <div class="timeline-group">
+                    <div class="group-header">
+                        <div class="dot"></div>
+                        <div>
+                            <p class="label">@group.Label</p>
+                            <small>@group.Games.Count jeu@(group.Games.Count > 1 ? "x" : string.Empty)</small>
+                        </div>
+                    </div>
+                    <div class="group-cards">
+                        @foreach (var game in group.Games)
+                        {
+                            <article class="upcoming-card">
+                                <div class="thumb" style="@BuildCoverStyle(game)"></div>
+                                <div class="info">
+                                    <p class="date">@FormatReleaseDate(game.ReleaseDate)</p>
+                                    <h3>@game.Title</h3>
+                                    <p class="meta">@game.Platform • @game.Genre</p>
+                                    <p class="excerpt">@Truncate(game.DescriptionShort)</p>
+                                    <a href="@($"/games/{game.Id}")">Voir la fiche</a>
+                                </div>
+                            </article>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    private readonly List<GameSummary> upcomingGames = [];
+    private readonly List<TimelineGroup> timelineGroups = [];
+    private readonly CultureInfo frCulture = CultureInfo.GetCultureInfo("fr-FR");
+    private GameFilter filter = new()
+    {
+        MinReleaseDate = DateOnly.FromDateTime(DateTime.Today),
+        MaxReleaseDate = DateOnly.FromDateTime(DateTime.Today.AddYears(1))
+    };
+    private bool isLoading = true;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadUpcomingAsync();
+    }
+
+    private async Task LoadUpcomingAsync()
+    {
+        isLoading = true;
+        error = null;
+
+        try
+        {
+            var result = await GameClient.GetGamesAsync(filter);
+            upcomingGames.Clear();
+            upcomingGames.AddRange(result.Where(g => g.ReleaseDate.HasValue)
+                .OrderBy(g => g.ReleaseDate));
+
+            if (upcomingGames.Count == 0)
+            {
+                var cached = GameState.CachedGames
+                    .Where(g => g.ReleaseDate.HasValue && g.ReleaseDate.Value > DateOnly.FromDateTime(DateTime.Today))
+                    .OrderBy(g => g.ReleaseDate)
+                    .ToList();
+                if (cached.Count > 0)
+                {
+                    upcomingGames.AddRange(cached);
+                }
+            }
+
+            BuildTimelineGroups();
+        }
+        catch (HttpRequestException ex)
+        {
+            error = "Impossible de récupérer les données.";
+            Logger.LogError(ex, "Failed to load upcoming games.");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void BuildTimelineGroups()
+    {
+        timelineGroups.Clear();
+
+        foreach (var grouping in upcomingGames
+                     .GroupBy(game => game.ReleaseDate?.ToString("MMMM yyyy", frCulture) ?? "Date à confirmer")
+                     .OrderBy(g => g.First().ReleaseDate ?? DateOnly.MaxValue))
+        {
+            timelineGroups.Add(new TimelineGroup(grouping.Key, grouping.ToList()));
+        }
+    }
+
+    private async Task ApplyPlatformFilter(string key)
+    {
+        filter.Platform = filter.Platform?.Equals(key, StringComparison.OrdinalIgnoreCase) == true ? null : key;
+        await LoadUpcomingAsync();
+    }
+
+    private string GetPlatformButtonClass(string key)
+    {
+        var isActive = !string.IsNullOrWhiteSpace(filter.Platform)
+            && filter.Platform.Equals(key, StringComparison.OrdinalIgnoreCase);
+        return isActive ? "platform-pill active" : "platform-pill";
+    }
+
+    private string FormatReleaseDate(DateOnly? date) =>
+        date?.ToString("dd MMM", frCulture) ?? "À confirmer";
+
+    private static string Truncate(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return "Pitch à écrire.";
+        }
+
+        return value.Length > 150 ? $"{value[..147]}…" : value;
+    }
+
+    private static string BuildCoverStyle(GameSummary game)
+    {
+        var cover = string.IsNullOrWhiteSpace(game.CoverUrl) ? game.ThumbnailUrl : game.CoverUrl;
+        cover = string.IsNullOrWhiteSpace(cover)
+            ? "https://images.igdb.com/igdb/image/upload/t_screenshot_big/scf87n.png"
+            : cover.Replace("'", "%27");
+
+        return $"background-image:url('{cover}')";
+    }
+
+    private sealed record TimelineGroup(string Label, IReadOnlyList<GameSummary> Games);
+}

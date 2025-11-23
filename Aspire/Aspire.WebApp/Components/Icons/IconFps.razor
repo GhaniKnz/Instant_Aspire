@@ -1,0 +1,13 @@
+<BaseIcon CssClass="@CssClass" Title="@Title">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <rect x="3" y="10" width="18" height="4" rx="1.5" />
+        <path d="M7 10V7h3" />
+        <path d="M14 14v3h-3" />
+        <circle cx="12" cy="12" r="2" />
+    </svg>
+</BaseIcon>
+
+@code {
+    [Parameter] public string CssClass { get; set; } = "icon icon-muted";
+    [Parameter] public string Title { get; set; } = "FPS";
+}

@@ -1,0 +1,633 @@
+@page "/games/{Id:int}"
+@using Microsoft.AspNetCore.Authorization
+@using System.ComponentModel.DataAnnotations
+@attribute [Authorize(Roles = RoleNames.ReaderOrAdmin)]
+@implements IDisposable
+@using Aspire.WebApp.Services
+@inject IGameClient GameClient
+@inject NavigationManager NavigationManager
+@inject GameStateService GameState
+@inject ILogger<GameDetails> Logger
+
+<PageTitle>@(game?.Title ?? "Jeu")</PageTitle>
+
+@if (isLoading)
+{
+    <section class="placeholder">
+        <p>Chargement des détails...</p>
+    </section>
+}
+else if (!string.IsNullOrWhiteSpace(error))
+{
+    <section class="placeholder">
+        <h2>Impossible de charger le jeu</h2>
+        <p>@error</p>
+        <a class="btn-primary" href="/games">Retour au catalogue</a>
+    </section>
+}
+else if (game is null)
+{
+    <section class="placeholder">
+        <h2>Jeu introuvable</h2>
+        <p>Le jeu demandé n'existe plus ou a été retiré.</p>
+        <a class="btn-primary" href="/games">Retour au catalogue</a>
+    </section>
+}
+else
+{
+    <div class="game-detail">
+        <header class="detail-hero" style="@HeroBackgroundStyle">
+            <div class="overlay">
+                <div class="hero-top">
+                    <div class="titles">
+                        <span class="pill">@game.Platform</span>
+                        <h1>@game.Title</h1>
+                        <p class="subtitle">@game.Subtitle</p>
+                    </div>
+                    <button type="button"
+                            class="@FavoriteButtonClass"
+                            aria-label="@FavoriteButtonTitle"
+                            @onclick="ToggleFavoriteAsync">
+                        <span class="sr-only">@FavoriteButtonTitle</span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 21.2c-.4 0-.8-.1-1.1-.3l-1.9-1.4C4.2 16.2 2 13 2 9.5 2 6 4.8 3 8.1 3c1.8 0 3.6.9 4.7 2.3C13.9 3.9 15.7 3 17.5 3 20.8 3 23.6 6 23.6 9.5c0 3.5-2.2 6.7-7 10l-1.9 1.4c-.3.2-.7.3-1.1.3z" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="facts">
+                    <div>
+                        <span>Éditeur</span>
+                        <p>@game.Publisher</p>
+                    </div>
+                    <div>
+                        <span>Genre</span>
+                        <p>@game.Genre</p>
+                    </div>
+                    <div>
+                        <span>Sortie</span>
+                        <p>@(game.ReleaseDate?.ToString("dd MMM yyyy") ?? "Prochainement")</p>
+                    </div>
+                    <div class="price-card">
+                        <span>Prix</span>
+                        <p>@FormatPrice(game.Price)</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <AuthorizeView Roles="@RoleNames.AdminOnly">
+            <Authorized Context="_">
+                <div class="detail-toolbar">
+                    <button class="btn-ghost" type="button" @onclick="ToggleGalleryEditor">
+                        @(showGalleryEditor ? "Masquer l'éditeur de visuels" : "Visuels personnalisés")
+                    </button>
+                    <button class="btn-ghost" type="button" @onclick="ToggleEditionEditor">
+                        @(showEditionEditor ? "Masquer les éditions" : "Éditer les éditions")
+                    </button>
+                    <button class="btn-ghost" type="button" @onclick="ToggleFeatureEditor">
+                        @(showFeatureEditor ? "Masquer les fonctionnalités" : "Éditer les fonctionnalités")
+                    </button>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(detailEditorError))
+                {
+                    <p class="editor-error">@detailEditorError</p>
+                }
+                @if (showGalleryEditor)
+                {
+                    <div class="editor-shell">
+                        <h3>Visuels</h3>
+                        <div class="gallery-editor">
+                            <label>
+                                Liste d’URLs (une par ligne)
+                                <InputTextArea @bind-Value="galleryEditor.RawUrls" rows="4" placeholder="https://...&#10;https://..." />
+                                <ValidationMessage For="() => galleryEditor.RawUrls" />
+                            </label>
+                            <div class="editor-actions">
+                                <button class="btn-primary" type="button" @onclick="SaveCustomGalleryAsync">Appliquer</button>
+                                <button class="btn-ghost" type="button" @onclick="ResetCustomGallery" disabled="@(string.IsNullOrWhiteSpace(galleryEditor.RawUrls))">Réinitialiser</button>
+                            </div>
+                        </div>
+                    </div>
+                }
+                @if (showEditionEditor)
+                {
+                    <div class="editor-shell">
+                        <h3>Éditions</h3>
+                        <div class="edition-editor">
+                            @for (var i = 0; i < editionEditor.Count; i++)
+                            {
+                                <div class="edition-row">
+                                    <InputText @bind-Value="editionEditor[i].Name" placeholder="Nom" />
+                                    <InputTextArea @bind-Value="editionEditor[i].Description" rows="2" placeholder="Description" />
+                                    <button type="button" class="remove" @onclick="() => RemoveEditionRow(i)">×</button>
+                                </div>
+                            }
+                            <button type="button" class="btn-ghost" @onclick="AddEditionRow">Ajouter une édition</button>
+                        </div>
+                        <div class="editor-actions">
+                            <button class="btn-primary" type="button" @onclick="SaveEditionEditorAsync">Enregistrer</button>
+                            <button class="btn-ghost" type="button" @onclick="CancelEditionEditor">Annuler</button>
+                        </div>
+                    </div>
+                }
+                @if (showFeatureEditor)
+                {
+                    <div class="editor-shell">
+                        <h3>Fonctionnalités</h3>
+                        <div class="feature-editor">
+                            @for (var i = 0; i < featureEditor.Count; i++)
+                            {
+                                <div class="feature-row">
+                                    <InputText @bind-Value="featureEditor[i]" placeholder="Fonctionnalité" />
+                                    <button type="button" class="remove" @onclick="() => RemoveFeatureRow(i)">×</button>
+                                </div>
+                            }
+                            <button type="button" class="btn-ghost" @onclick="AddFeatureRow">Ajouter une fonctionnalité</button>
+                        </div>
+                        <div class="editor-actions">
+                            <button class="btn-primary" type="button" @onclick="SaveFeatureEditorAsync">Enregistrer</button>
+                            <button class="btn-ghost" type="button" @onclick="CancelFeatureEditor">Annuler</button>
+                        </div>
+                    </div>
+                }
+            </Authorized>
+        </AuthorizeView>
+
+        <section class="detail-grid">
+            <article class="about">
+                <h2>À propos</h2>
+                <p>@game.DescriptionShort</p>
+                @if (!string.IsNullOrWhiteSpace(game.DescriptionLong))
+                {
+                    <p>@game.DescriptionLong</p>
+                }
+            </article>
+
+            @if (EditionCards.Any())
+            {
+                <article class="editions">
+                    <h2>Éditions disponibles</h2>
+                    <div class="edition-grid">
+                        @foreach (var edition in EditionCards)
+                        {
+                            <div class="edition-card">
+                                <p class="label">@edition.Name</p>
+                                <p>@edition.Description</p>
+                            </div>
+                        }
+                    </div>
+                </article>
+            }
+
+            @if (CustomFeatureItems.Any())
+            {
+                <article class="features custom-features">
+                    <h2>Fonctionnalités du jeu</h2>
+                    <ul>
+                        @foreach (var feature in CustomFeatureItems)
+                        {
+                            <li>@feature</li>
+                        }
+                    </ul>
+                </article>
+            }
+            else if (featureBadges.Any())
+            {
+                <article class="features">
+                    <h2>Fonctionnalités du jeu</h2>
+                    <ul class="feature-grid">
+                        @foreach (var feature in featureBadges)
+                        {
+                            <li>
+                                <span class="icon">@feature.Icon</span>
+                                <div>
+                                    <p>@feature.Label</p>
+                                    <small>@feature.Description</small>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                </article>
+            }
+
+            <article class="gallery">
+                <h2>Visuels</h2>
+                <div class="gallery-grid">
+                    @foreach (var shot in ActiveGalleryShots)
+                    {
+                        <figure>
+                            <img src="@shot" alt="@($"Visuel de {game.Title}")" loading="lazy" />
+                        </figure>
+                    }
+                </div>
+            </article>
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private GameDetail? game;
+    private bool isLoading = true;
+    private string? error;
+    private string? detailEditorError;
+    private bool isFavorite;
+    private readonly List<FeatureBadge> featureBadges = [];
+    private readonly List<string> galleryShots = [];
+    private bool showGalleryEditor;
+    private bool showEditionEditor;
+    private bool showFeatureEditor;
+    private GalleryEditorModel galleryEditor = new();
+    private readonly List<EditionInput> editionEditor = [];
+    private readonly List<string> featureEditor = [];
+
+    private string HeroBackgroundStyle
+    {
+        get
+        {
+            var cover = (game?.CoverUrl ?? game?.ThumbnailUrl ?? DefaultHeroCover).Replace("'", "%27");
+            return $"background-image:linear-gradient(125deg,rgba(5,6,11,0.95),rgba(5,6,11,0.4)),url('{cover}')";
+        }
+    }
+
+    private IReadOnlyList<string> Tags =>
+        string.IsNullOrWhiteSpace(game?.Tags)
+            ? Array.Empty<string>()
+            : game!.Tags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private IEnumerable<GameEdition> EditionCards => string.IsNullOrWhiteSpace(game?.Editions)
+        ? Enumerable.Empty<GameEdition>()
+        : game!.Editions!
+            .Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(line => line.Split('|', 2, StringSplitOptions.TrimEntries))
+            .Select(parts => new GameEdition(parts.FirstOrDefault() ?? "Edition", parts.Skip(1).FirstOrDefault() ?? string.Empty))
+            .Where(card => !string.IsNullOrWhiteSpace(card.Description));
+
+    private IEnumerable<string> CustomFeatureItems => string.IsNullOrWhiteSpace(game?.FeatureList)
+        ? Enumerable.Empty<string>()
+        : game!.FeatureList!
+            .Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private IEnumerable<string> ActiveGalleryShots
+    {
+        get
+        {
+            var custom = string.IsNullOrWhiteSpace(game?.GalleryUrls)
+                ? Array.Empty<string>()
+                : game!.GalleryUrls!
+                    .Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Select(url => url.Replace("'", "%27"))
+                    .ToArray();
+
+            return custom.Length > 0 ? custom : galleryShots;
+        }
+    }
+
+    private string FavoriteButtonClass => isFavorite ? "favorite-toggle active" : "favorite-toggle";
+
+    private string FavoriteButtonTitle => isFavorite ? "Retirer des favoris" : "Ajouter aux favoris";
+
+    protected override void OnInitialized()
+    {
+        GameState.FavoritesChanged += OnFavoritesChanged;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        error = null;
+
+        try
+        {
+            game = await GameClient.GetGameDetailAsync(Id);
+            if (game is null)
+            {
+                error = "Ce jeu n'existe pas ou a été retiré.";
+            }
+            else
+            {
+                GameState.UpsertGame(game.ToSummary());
+                isFavorite = GameState.IsFavorite(game.Id);
+                BuildDerivedData();
+            }
+        }
+        catch (HttpRequestException)
+        {
+            error = "Impossible de joindre l'API pour ce jeu.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void BuildDerivedData()
+    {
+        featureBadges.Clear();
+        galleryShots.Clear();
+        detailEditorError = null;
+
+        showGalleryEditor = false;
+        showEditionEditor = false;
+        showFeatureEditor = false;
+        editionEditor.Clear();
+        featureEditor.Clear();
+
+        if (game is null)
+        {
+            return;
+        }
+
+        galleryEditor.RawUrls = game.GalleryUrls;
+
+        var seenFeatures = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var tag in Tags)
+        {
+            if (FeaturePalette.TryGetValue(tag, out var badge) && seenFeatures.Add(badge.Label))
+            {
+                featureBadges.Add(badge);
+            }
+        }
+
+        foreach (var badge in FeaturePalette.Values)
+        {
+            if (featureBadges.Count >= 5)
+            {
+                break;
+            }
+
+            if (seenFeatures.Add(badge.Label))
+            {
+                featureBadges.Add(badge);
+            }
+        }
+
+        void AddShot(string? url)
+        {
+            if (string.IsNullOrWhiteSpace(url))
+            {
+                return;
+            }
+
+            galleryShots.Add(url.Replace("'", "%27"));
+        }
+
+        AddShot(game.CoverUrl);
+        AddShot(game.ThumbnailUrl);
+    }
+
+    private async Task ToggleFavoriteAsync()
+    {
+        GameState.ToggleFavorite(Id);
+        if (game is not null)
+        {
+            GameState.UpsertGame(game.ToSummary());
+        }
+
+        isFavorite = GameState.IsFavorite(Id);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private SaveGameRequest CreateRequestFromGame()
+    {
+        if (game is null)
+        {
+            throw new InvalidOperationException("Aucun jeu sélectionné.");
+        }
+
+        return new SaveGameRequest
+        {
+            Title = game.Title,
+            Subtitle = game.Subtitle,
+            Platform = game.Platform,
+            Genre = game.Genre,
+            Publisher = game.Publisher,
+            ReleaseDate = game.ReleaseDate,
+            Price = game.Price,
+            ThumbnailUrl = game.ThumbnailUrl,
+            CoverUrl = game.CoverUrl,
+            DescriptionShort = game.DescriptionShort,
+            DescriptionLong = game.DescriptionLong,
+            Tags = game.Tags,
+            GalleryUrls = game.GalleryUrls,
+            Editions = game.Editions,
+            FeatureList = game.FeatureList
+        };
+    }
+
+    private async Task ApplyUpdateAsync(SaveGameRequest request)
+    {
+        if (game is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var updated = await GameClient.UpdateGameAsync(game.Id, request);
+            game = updated;
+            GameState.UpsertGame(updated.ToSummary());
+            BuildDerivedData();
+        }
+        catch (HttpRequestException ex)
+        {
+            detailEditorError = "Impossible d'enregistrer les modifications pour le moment.";
+            Logger.LogError(ex, "Error while updating game {GameId}", game.Id);
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void ToggleGalleryEditor()
+    {
+        detailEditorError = null;
+        showGalleryEditor = !showGalleryEditor;
+    }
+
+    private async Task ResetCustomGallery()
+    {
+        galleryEditor.RawUrls = null;
+        await SaveCustomGalleryAsync();
+    }
+
+    private async Task SaveCustomGalleryAsync()
+    {
+        var request = CreateRequestFromGame();
+        request.GalleryUrls = string.IsNullOrWhiteSpace(galleryEditor.RawUrls)
+            ? null
+            : galleryEditor.RawUrls.Trim();
+
+        await ApplyUpdateAsync(request);
+        showGalleryEditor = false;
+    }
+
+    private void ToggleEditionEditor()
+    {
+        detailEditorError = null;
+        showEditionEditor = !showEditionEditor;
+        if (showEditionEditor)
+        {
+            editionEditor.Clear();
+            editionEditor.AddRange(EditionCards.Select(card => new EditionInput
+            {
+                Name = card.Name,
+                Description = card.Description
+            }));
+
+            if (editionEditor.Count == 0)
+            {
+                editionEditor.Add(new EditionInput());
+            }
+        }
+    }
+
+    private void AddEditionRow() => editionEditor.Add(new EditionInput());
+
+    private void RemoveEditionRow(int index)
+    {
+        if (index >= 0 && index < editionEditor.Count)
+        {
+            editionEditor.RemoveAt(index);
+        }
+    }
+
+    private void CancelEditionEditor()
+    {
+        showEditionEditor = false;
+        editionEditor.Clear();
+        detailEditorError = null;
+    }
+
+    private async Task SaveEditionEditorAsync()
+    {
+        var request = CreateRequestFromGame();
+        var lines = editionEditor
+            .Where(e => !string.IsNullOrWhiteSpace(e.Name) && !string.IsNullOrWhiteSpace(e.Description))
+            .Select(e => $"{e.Name}|{e.Description}")
+            .ToList();
+
+        request.Editions = lines.Count == 0 ? null : string.Join('\n', lines);
+        await ApplyUpdateAsync(request);
+        showEditionEditor = false;
+        editionEditor.Clear();
+    }
+
+    private void ToggleFeatureEditor()
+    {
+        detailEditorError = null;
+        showFeatureEditor = !showFeatureEditor;
+        if (showFeatureEditor)
+        {
+            featureEditor.Clear();
+            featureEditor.AddRange(CustomFeatureItems.Any() ? CustomFeatureItems : Array.Empty<string>());
+            if (featureEditor.Count == 0)
+            {
+                featureEditor.Add(string.Empty);
+            }
+        }
+    }
+
+    private void AddFeatureRow() => featureEditor.Add(string.Empty);
+
+    private void RemoveFeatureRow(int index)
+    {
+        if (index >= 0 && index < featureEditor.Count)
+        {
+            featureEditor.RemoveAt(index);
+            if (featureEditor.Count == 0)
+            {
+                featureEditor.Add(string.Empty);
+            }
+        }
+    }
+
+    private void CancelFeatureEditor()
+    {
+        showFeatureEditor = false;
+        featureEditor.Clear();
+        detailEditorError = null;
+    }
+
+    private async Task SaveFeatureEditorAsync()
+    {
+        var request = CreateRequestFromGame();
+        var lines = featureEditor
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Select(value => value.Trim())
+            .ToList();
+
+        request.FeatureList = lines.Count == 0 ? null : string.Join('\n', lines);
+        await ApplyUpdateAsync(request);
+        showFeatureEditor = false;
+        featureEditor.Clear();
+    }
+
+    private void OnFavoritesChanged()
+    {
+        var favoriteNow = GameState.IsFavorite(Id);
+        if (favoriteNow != isFavorite)
+        {
+            isFavorite = favoriteNow;
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    public void Dispose()
+    {
+        GameState.FavoritesChanged -= OnFavoritesChanged;
+    }
+
+    private static string FormatPrice(decimal? price) => price switch
+    {
+        null => "N.C.",
+        0 => "Gratuit",
+        _ => $"{price:0.00} €"
+    };
+
+    private static readonly Dictionary<string, FeatureBadge> FeaturePalette = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["open-world"] = new("\uD83C\uDFC3", "Exploration libre", "Mondes ouverts vivants et secrets à dénicher."),
+        ["rpg"] = new("\u2694\uFE0F", "Progression RPG", "Arbres de talents, loot rare et builds uniques."),
+        ["story"] = new("\uD83D\uDCD6", "Narration dynamique", "Personnages mémorables et arcs à embranchements."),
+        ["fps"] = new("\uD83D\uDD2B", "Gunplay affûté", "Sensations FPS compétitives et netcode optimisé."),
+        ["coop"] = new("\uD83D\uDC65", "Coop et cross-play", "Jouez avec votre squad toutes plateformes confondues."),
+        ["roguelite"] = new("\u267B\uFE0F", "Runs rejouables", "Chaque tentative mélange armes, biomes et défis."),
+        ["racing"] = new("\uD83C\uDFC7", "Course arcade", "Physique fun, météo dynamique et events hebdo."),
+        ["nintendo"] = new("\u2728", "Expérience first party", "Direction artistique léchée et polish Nintendo."),
+        ["esport"] = new("\uD83C\uDFC6", "Compétition", "Ranked, anti-cheat et événements live."),
+    };
+
+    private sealed record GameEdition(string Name, string Description);
+
+    private sealed record FeatureBadge(string Icon, string Label, string Description);
+
+    private const string DefaultHeroCover = "https://images.igdb.com/igdb/image/upload/t_screenshot_huge/sc9m4m.png";
+
+    private sealed class GalleryEditorModel
+    {
+        [MaxLength(1500)]
+        public string? RawUrls { get; set; }
+
+        public IEnumerable<string> AsEnumerable()
+        {
+            if (string.IsNullOrWhiteSpace(RawUrls))
+            {
+                yield break;
+            }
+
+            foreach (var url in RawUrls.Split(new[] { '\n', ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                yield return url;
+            }
+        }
+    }
+
+    private sealed class EditionInput
+    {
+        public string Name { get; set; } = string.Empty;
+
+        public string Description { get; set; } = string.Empty;
+    }
+}

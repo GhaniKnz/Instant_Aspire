@@ -1,0 +1,35 @@
+@using System.Globalization
+
+<div class="association-card">
+    <div class="card-header">
+        <h4>@Model.Name</h4>
+        <span class="badge">@Model.Country</span>
+    </div>
+    <p class="card-desc">@Model.Description</p>
+    <div class="card-amounts">
+        <span>@Model.CurrentAmount.ToString("C0", CultureInfo.CurrentCulture)</span>
+        <span class="muted">/ @Model.TargetAmount.ToString("C0", CultureInfo.CurrentCulture)</span>
+    </div>
+    <div class="progress-bar">
+        <div class="progress-bar-fill" style="@($"width:{ProgressPercent:0.##}%")"></div>
+    </div>
+    <small>@ProgressPercent.ToString("0.##")% atteint</small>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public AssociationProgress Model { get; set; } = default!;
+
+    private double ProgressPercent => Model.TargetAmount <= 0
+        ? 0
+        : Math.Clamp((double)(Model.CurrentAmount / Model.TargetAmount) * 100.0, 0, 100);
+
+    public sealed class AssociationProgress
+    {
+        public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public decimal CurrentAmount { get; set; }
+        public decimal TargetAmount { get; set; }
+        public string Country { get; set; } = string.Empty;
+    }
+}

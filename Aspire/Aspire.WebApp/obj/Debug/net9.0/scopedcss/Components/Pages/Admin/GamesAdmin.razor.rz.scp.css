@@ -1,0 +1,51 @@
+:host[b-lgfdawkzot] {
+    display: block;
+}
+
+.admin-games[b-lgfdawkzot] {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+}
+
+.list[b-lgfdawkzot] {
+    border-radius: 28px;
+    padding: 2rem;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(8, 10, 19, 0.85);
+}
+
+.list table[b-lgfdawkzot] {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1rem;
+}
+
+.list th[b-lgfdawkzot],
+.list td[b-lgfdawkzot] {
+    text-align: left;
+    padding: 0.75rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.list thead[b-lgfdawkzot] {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.75rem;
+    color: #97a4c6;
+}
+
+.header[b-lgfdawkzot] {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.editor[b-lgfdawkzot] {
+    border-radius: 28px;
+    padding: 2rem;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(15, 18, 32, 0.85);
+}

@@ -1,0 +1,12 @@
+<BaseIcon CssClass="@CssClass" Title="@Title">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 12h4v8H4z" />
+        <path d="M10 4h4v16h-4z" />
+        <path d="M16 9h4v11h-4z" />
+    </svg>
+</BaseIcon>
+
+@code {
+    [Parameter] public string CssClass { get; set; } = "icon icon-primary";
+    [Parameter] public string Title { get; set; } = "Tableau de bord";
+}

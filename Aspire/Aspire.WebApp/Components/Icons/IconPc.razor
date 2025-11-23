@@ -1,0 +1,13 @@
+<BaseIcon CssClass="@CssClass" Title="@Title">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <rect x="3" y="4" width="18" height="12" rx="2" />
+        <path d="M8 20h8" />
+        <path d="M10 16v4" />
+        <path d="M14 16v4" />
+    </svg>
+</BaseIcon>
+
+@code {
+    [Parameter] public string CssClass { get; set; } = "icon icon-primary";
+    [Parameter] public string Title { get; set; } = "PC";
+}

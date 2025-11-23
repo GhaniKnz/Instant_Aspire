@@ -1,0 +1,490 @@
+@page "/games"
+@using Microsoft.AspNetCore.Authorization
+@using System.Linq
+@attribute [Authorize(Roles = RoleNames.ReaderOrAdmin)]
+@implements IDisposable
+@using Aspire.WebApp.Clients
+@using Aspire.WebApp.Services
+@inject IGameClient GameClient
+@inject GameStateService GameState
+@inject ILogger<GamesCatalog> Logger
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IJSRuntime JsRuntime
+@inject NavigationManager NavigationManager
+
+<PageTitle>Catalogue</PageTitle>
+
+<div class="games-page">
+    <section class="hero" style="@HeroBackgroundStyle">
+        <div class="hero-content">
+            <p class="badge">Instant catalogue</p>
+            <h1>Composez un line-up digne d'Instant Gaming.</h1>
+            <p class="lead">
+                Filtrez, publiez et scénarisez vos jeux via Aspire. Keycloak sécurise l'accès, vous contrôlez
+                l'expérience.
+            </p>
+            <div class="hero-actions">
+                <a class="btn-primary btn-large" href="#catalog">Voir le catalogue</a>
+            </div>
+            <div class="platform-chips">
+                @foreach (var pill in PlatformFilterProvider.Default)
+                {
+                    <span class="chip">@pill.Label</span>
+                }
+            </div>
+        </div>
+        <div class="hero-card">
+            <p class="card-label">@HeroPlatform</p>
+            <h3>@HeroTitle</h3>
+            <p>@HeroDescription</p>
+        </div>
+    </section>
+
+    <section class="platform-bar">
+        @foreach (var pill in PlatformFilterProvider.Default)
+        {
+            <button class="@GetPlatformButtonClass(pill.Key)" @onclick="() => ApplyPlatformFilter(pill.Key)">
+                <span class="icon">@pill.Icon</span>
+                <span>@pill.Label</span>
+            </button>
+        }
+    </section>
+
+    <section class="advanced-search" id="advanced-search">
+        <div class="search-row">
+            <span class="icon">🔍</span>
+            <input placeholder="Recherche (titre, éditeur, tags...)"
+                   @bind="filters.Search"
+                   @bind:event="oninput"
+                   @ref="searchInputRef" />
+            <button class="btn-primary" @onclick="ApplyFilters" disabled="@isLoading">Rechercher</button>
+            <button class="btn-ghost" type="button" @onclick="ResetFilters" disabled="@isLoading">Réinitialiser</button>
+        </div>
+
+        <div class="filter-grid">
+            <label>
+                Genre
+                <select @bind="filters.Genre">
+                    <option value="">Tous</option>
+                    @foreach (var genre in Genres)
+                    {
+                        <option value="@genre">@genre</option>
+                    }
+                </select>
+            </label>
+            <label>
+                Éditeur
+                <select @bind="filters.Publisher">
+                    <option value="">Tous</option>
+                    @foreach (var publisher in Publishers)
+                    {
+                        <option value="@publisher">@publisher</option>
+                    }
+                </select>
+            </label>
+            <label>
+                Date min
+                <InputDate @bind-Value="filters.MinReleaseDate" />
+            </label>
+            <label>
+                Date max
+                <InputDate @bind-Value="filters.MaxReleaseDate" />
+            </label>
+            <label>
+                Prix min
+                <InputNumber TValue="decimal?" @bind-Value="filters.MinPrice" placeholder="0" />
+            </label>
+            <label>
+                Prix max
+                <InputNumber TValue="decimal?" @bind-Value="filters.MaxPrice" placeholder="60" />
+            </label>
+            <label class="full">
+                Tags
+                <InputText @bind-Value="filters.Tags" placeholder="rpg,open-world" />
+            </label>
+        </div>
+    </section>
+
+    @if (canManage)
+    {
+        <section class="manager-panel">
+            <div class="panel-header">
+                <div>
+                    <p class="badge">Mode admin</p>
+                    <h2>@(isEditing ? "Modifier un jeu" : "Publier un nouveau titre")</h2>
+                    <p class="helper">
+                        Seuls les comptes <strong>admin</strong> peuvent publier ou éditer des jeux.
+                    </p>
+                </div>
+                <button class="btn-ghost compact" @onclick="ToggleEditor">@(
+                        showEditor ? "Masquer le formulaire" : "Afficher le formulaire"
+                    )</button>
+            </div>
+
+            @if (showEditor)
+            {
+                <GameForm Model="editorModel"
+                          IsNew="@(!editingGameId.HasValue)"
+                          IsBusy="@isSaving"
+                          OnSave="SaveGameAsync"
+                          OnCancel="CancelEditAsync" />
+
+                @if (!string.IsNullOrWhiteSpace(editorError))
+                {
+                    <p class="error">@editorError</p>
+                }
+            }
+        </section>
+    }
+
+    <section id="catalog" class="catalog-grid">
+        <div class="catalog-header">
+            <div>
+                <p class="badge">Catalogue</p>
+                <h2>Line-up actif</h2>
+            </div>
+            <p class="hint">@GetResultHint()</p>
+        </div>
+
+        @if (isLoading)
+        {
+            <p class="status">Chargement du catalogue...</p>
+        }
+        else if (!string.IsNullOrWhiteSpace(loadError))
+        {
+            <p class="error">@loadError</p>
+        }
+        else if (games.Count == 0)
+        {
+            <p class="status">Aucun jeu ne correspond à vos filtres.</p>
+        }
+        else
+        {
+            <div class="grid">
+                @foreach (var game in games)
+                {
+                    <GameCard Game="game"
+                              ShowActions="@canManage"
+                              EnableFavoriteToggle="true"
+                              IsFavorite="@GameState.IsFavorite(game.Id)"
+                              OnToggleFavorite="ToggleFavoriteAsync"
+                              OnEdit="OnEditGame"
+                              OnDelete="OnDeleteGame" />
+                }
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "focusSearch")]
+    public string? FocusSearch { get; set; }
+
+    private readonly List<GameSummary> games = [];
+    private GameFilter filters = new();
+    private bool isLoading = true;
+    private bool canManage;
+    private bool showEditor;
+    private bool isSaving;
+    private bool isEditing;
+    private bool shouldFocusSearch;
+    private string? loadError;
+    private string? editorError;
+    private int? editingGameId;
+    private SaveGameRequest editorModel = new();
+    private ElementReference searchInputRef;
+
+    private GameSummary? HeroGame => games.FirstOrDefault();
+
+    private string HeroTitle => HeroGame?.Title ?? "Votre prochain hit interne";
+
+    private string HeroDescription => HeroGame?.DescriptionShort
+        ?? "Publiez vos blockbusters internes et suivez les appels API dans la console Aspire.";
+
+    private string HeroPlatform => HeroGame?.Platform ?? "Stack Aspire";
+
+    private string HeroBackgroundStyle
+    {
+        get
+        {
+            var cover = HeroGame?.CoverUrl ?? "https://images.igdb.com/igdb/image/upload/t_screenshot_big/sc9m4m.png";
+            cover = cover.Replace("'", "%27");
+            return $"background-image:linear-gradient(125deg,rgba(5,6,11,0.95),rgba(5,6,11,0.4)),url('{cover}')";
+        }
+    }
+
+    private readonly string[] Genres =
+    [
+        "Action-Aventure",
+        "RPG futuriste",
+        "FPS compétitif",
+        "Course arcade",
+        "Roguelite"
+    ];
+
+    private readonly string[] Publishers =
+    [
+        "Nintendo",
+        "CD Projekt Red",
+        "Riot Games",
+        "Playground Games",
+        "Supergiant Games"
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        GameState.FavoritesChanged += HandleFavoritesChanged;
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        canManage = authState.User.IsInRole("admin");
+        filters = CloneFilter(GameState.Filter);
+
+        if (GameState.CachedGames.Count > 0)
+        {
+            games.AddRange(GameState.CachedGames);
+            isLoading = false;
+        }
+
+        await LoadGamesAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (FocusSearch == "1")
+        {
+            shouldFocusSearch = true;
+            NavigationManager.NavigateTo("/games", replace: true);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (shouldFocusSearch)
+        {
+            shouldFocusSearch = false;
+            await searchInputRef.FocusAsync();
+        }
+    }
+
+    private async Task LoadGamesAsync()
+    {
+        isLoading = true;
+        loadError = null;
+        StateHasChanged();
+
+        try
+        {
+            var result = await GameClient.GetGamesAsync(filters);
+            games.Clear();
+            games.AddRange(result);
+            GameState.UpdateFilter(CloneFilter(filters));
+            GameState.UpdateCache(games.ToArray());
+        }
+        catch (HttpRequestException httpEx)
+        {
+            loadError = "Impossible de récupérer les jeux pour le moment.";
+            Logger.LogError(httpEx, "Error while loading games.");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private string GetResultHint()
+    {
+        if (isLoading)
+        {
+            return "Chargement...";
+        }
+
+        return games.Count switch
+        {
+            0 => "Aucun résultat.",
+            1 => "1 jeu disponible.",
+            _ => $"{games.Count} jeux disponibles."
+        };
+    }
+
+    private async Task ApplyFilters() => await LoadGamesAsync();
+
+    private async Task ApplyPlatformFilter(string platform)
+    {
+        filters.Platform = filters.Platform?.Equals(platform, StringComparison.OrdinalIgnoreCase) == true
+            ? null
+            : platform;
+
+        await LoadGamesAsync();
+    }
+
+    private void ResetFilters()
+    {
+        filters = new GameFilter();
+        _ = LoadGamesAsync();
+    }
+
+    private Task ToggleFavoriteAsync(GameSummary summary)
+    {
+        GameState.ToggleFavorite(summary.Id);
+        GameState.UpsertGame(summary);
+        return Task.CompletedTask;
+    }
+
+    private GameFilter CloneFilter(GameFilter source) =>
+        new()
+        {
+            Search = source.Search,
+            Platform = source.Platform,
+            Genre = source.Genre,
+            Publisher = source.Publisher,
+            MinReleaseDate = source.MinReleaseDate,
+            MaxReleaseDate = source.MaxReleaseDate,
+            MinPrice = source.MinPrice,
+            MaxPrice = source.MaxPrice,
+            Tags = source.Tags
+        };
+
+    private string GetPlatformButtonClass(string key)
+    {
+        var isActive = !string.IsNullOrWhiteSpace(filters.Platform)
+            && filters.Platform.Equals(key, StringComparison.OrdinalIgnoreCase);
+        return isActive ? "platform-pill active" : "platform-pill";
+    }
+
+    private void ToggleEditor()
+    {
+        showEditor = !showEditor;
+        if (!showEditor)
+        {
+            CancelEditState();
+        }
+    }
+
+    private async Task OnEditGame(GameSummary summary)
+    {
+        if (!canManage)
+        {
+            return;
+        }
+
+        var detail = await GameClient.GetGameDetailAsync(summary.Id);
+        if (detail is null)
+        {
+            editorError = "Impossible de charger le jeu sélectionné.";
+            return;
+        }
+
+        showEditor = true;
+        isEditing = true;
+        editingGameId = detail.Id;
+        editorModel = new SaveGameRequest
+        {
+            Title = detail.Title,
+            Subtitle = detail.Subtitle,
+            Platform = detail.Platform,
+            Genre = detail.Genre,
+            Publisher = detail.Publisher,
+            ReleaseDate = detail.ReleaseDate,
+            Price = detail.Price,
+            ThumbnailUrl = detail.ThumbnailUrl,
+            CoverUrl = detail.CoverUrl,
+            DescriptionShort = detail.DescriptionShort,
+            DescriptionLong = detail.DescriptionLong,
+            Tags = detail.Tags,
+            GalleryUrls = detail.GalleryUrls,
+            Editions = detail.Editions,
+            FeatureList = detail.FeatureList
+        };
+    }
+
+    private async Task OnDeleteGame(GameSummary summary)
+    {
+        if (!canManage)
+        {
+            return;
+        }
+
+        var confirm = await JsRuntime.InvokeAsync<bool>(
+            "confirm",
+            $"Supprimer définitivement « {summary.Title} » ?"
+        );
+
+        if (!confirm)
+        {
+            return;
+        }
+
+        try
+        {
+            await GameClient.DeleteGameAsync(summary.Id);
+            await LoadGamesAsync();
+        }
+        catch (HttpRequestException httpEx)
+        {
+            editorError = "Suppression impossible pour le moment.";
+            Logger.LogError(httpEx, "Error deleting game {GameId}", summary.Id);
+        }
+    }
+
+    private async Task SaveGameAsync(SaveGameRequest request)
+    {
+        if (!canManage)
+        {
+            return;
+        }
+
+        editorError = null;
+        isSaving = true;
+        try
+        {
+            if (editingGameId.HasValue)
+            {
+                await GameClient.UpdateGameAsync(editingGameId.Value, request);
+            }
+            else
+            {
+                await GameClient.CreateGameAsync(request);
+            }
+
+            CancelEditState(resetModel: true);
+            await LoadGamesAsync();
+        }
+        catch (HttpRequestException httpEx)
+        {
+            editorError = "Validation ou sauvegarde impossible, vérifiez vos champs.";
+            Logger.LogWarning(httpEx, "Error while saving game.");
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private Task CancelEditAsync()
+    {
+        CancelEditState(resetModel: true);
+        return Task.CompletedTask;
+    }
+
+    private void CancelEditState(bool resetModel = false)
+    {
+        editorError = null;
+        isEditing = false;
+        isSaving = false;
+        editingGameId = null;
+
+        if (resetModel)
+        {
+            editorModel = new SaveGameRequest();
+        }
+    }
+
+    private void HandleFavoritesChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        GameState.FavoritesChanged -= HandleFavoritesChanged;
+    }
+}

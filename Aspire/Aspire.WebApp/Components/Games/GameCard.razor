@@ -1,0 +1,198 @@
+@using Aspire.WebApp.Clients
+@using Aspire.WebApp.Components.Icons
+
+<a class="game-card" href="@($"/games/{Game.Id}")">
+    <div class="cover" style="@CoverStyle">
+        <span class="platform">
+            @PlatformIcon(Game.Platform)
+            @Safe(Game.Platform, "NC")
+        </span>
+
+        @if (EnableFavoriteToggle)
+        {
+            <button type="button"
+                    class="@FavoriteButtonClass"
+                    title="@FavoriteButtonTitle"
+                    aria-label="@FavoriteButtonTitle"
+                    aria-pressed="@IsFavorite"
+                    @onclick="HandleToggleFavoriteAsync"
+                    @onclick:stopPropagation="true">
+                <span class="sr-only">@FavoriteButtonTitle</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 20.5C12 20.5 4 15 4 9.5C4 6.42 6.42 4 9.5 4C11.04 4 12.5 4.74 13.35 5.95C14.2 4.74 15.66 4 17.2 4C20.28 4 22.7 6.42 22.7 9.5C22.7 15 14.7 20.5 14.7 20.5L13.35 21.48C12.86 21.83 12.14 21.83 11.65 21.48L10.3 20.5H12Z" />
+                </svg>
+            </button>
+        }
+    </div>
+    <div class="details">
+        <div class="heading">
+            <h3>@Safe(Game.Title, "Titre en attente")</h3>
+            <span class="price">@FormatPrice(Game.Price)</span>
+        </div>
+        <p>@Truncate(Game.DescriptionShort)</p>
+        <div class="meta">
+            <span>@GenreIcon(Game.Genre) @Safe(Game.Genre, "Genre inconnu")</span> • <span>@Safe(Game.Publisher, "Editeur inconnu")</span>
+        </div>
+        <div class="tags">
+            @foreach (var tag in GetTags())
+            {
+                <span class="tag">@tag</span>
+            }
+        </div>
+
+        @if (ShowActions)
+        {
+            <div class="card-actions">
+                <button type="button" class="btn-ghost" @onclick="HandleEditAsync" @onclick:stopPropagation>
+                    Modifier
+                </button>
+                <button type="button" class="danger" @onclick="HandleDeleteAsync" @onclick:stopPropagation>
+                    Supprimer
+                </button>
+            </div>
+        }
+    </div>
+</a>
+
+@code {
+    [Parameter, EditorRequired]
+    public GameSummary Game { get; set; } = default!;
+
+    [Parameter]
+    public bool ShowActions { get; set; }
+
+    [Parameter]
+    public EventCallback<GameSummary> OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback<GameSummary> OnDelete { get; set; }
+
+    [Parameter]
+    public bool EnableFavoriteToggle { get; set; }
+
+    [Parameter]
+    public bool IsFavorite { get; set; }
+
+    [Parameter]
+    public EventCallback<GameSummary> OnToggleFavorite { get; set; }
+
+    private static string Truncate(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return "Aucune description pour le moment. Ajoutez un pitch dans l'éditeur.";
+        }
+
+        return value.Length > 160 ? $"{value[..157]}…" : value;
+    }
+
+    private string CoverStyle
+    {
+        get
+        {
+            var cover = string.IsNullOrWhiteSpace(Game.CoverUrl) ? Game.ThumbnailUrl : Game.CoverUrl;
+            if (string.IsNullOrWhiteSpace(cover))
+            {
+                cover = "https://images.igdb.com/igdb/image/upload/t_cover_big/co6g1z.png";
+            }
+
+            cover = cover.Replace("'", "%27");
+            return $"background-image:url('{cover}')";
+        }
+    }
+
+    private Task HandleEditAsync() => OnEdit.HasDelegate ? OnEdit.InvokeAsync(Game) : Task.CompletedTask;
+
+    private Task HandleDeleteAsync() => OnDelete.HasDelegate ? OnDelete.InvokeAsync(Game) : Task.CompletedTask;
+
+    private Task HandleToggleFavoriteAsync() =>
+        OnToggleFavorite.HasDelegate
+            ? OnToggleFavorite.InvokeAsync(Game)
+            : Task.CompletedTask;
+
+    private string FavoriteButtonClass => IsFavorite ? "favorite-toggle active" : "favorite-toggle";
+
+    private string FavoriteButtonTitle => IsFavorite ? "Retirer des favoris" : "Ajouter aux favoris";
+
+    private IEnumerable<string> GetTags()
+    {
+        var tags = Game.Tags;
+        if (string.IsNullOrWhiteSpace(tags))
+        {
+            yield break;
+        }
+
+        foreach (var tag in tags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(3))
+        {
+            yield return tag;
+        }
+    }
+
+    private static string FormatPrice(decimal? price) => price switch
+    {
+        null => "N.C.",
+        0 => "Gratuit",
+        _ => $"{price:0.00} €"
+    };
+
+    private RenderFragment PlatformIcon(string? platform) => platform?.ToLowerInvariant() switch
+    {
+        string p when p.Contains("pc") => builder =>
+        {
+            builder.OpenComponent(0, typeof(Aspire.WebApp.Components.Icons.IconPc));
+            builder.AddAttribute(1, "CssClass", "icon icon-muted");
+            builder.CloseComponent();
+        },
+        string p when p.Contains("play") => builder =>
+        {
+            builder.OpenComponent(0, typeof(Aspire.WebApp.Components.Icons.IconPlaystation));
+            builder.AddAttribute(1, "CssClass", "icon icon-muted");
+            builder.CloseComponent();
+        },
+        string p when p.Contains("xbox") => builder =>
+        {
+            builder.OpenComponent(0, typeof(Aspire.WebApp.Components.Icons.IconXbox));
+            builder.AddAttribute(1, "CssClass", "icon icon-muted");
+            builder.CloseComponent();
+        },
+        string p when p.Contains("nintendo") || p.Contains("switch") => builder =>
+        {
+            builder.OpenComponent(0, typeof(Aspire.WebApp.Components.Icons.IconNintendo));
+            builder.AddAttribute(1, "CssClass", "icon icon-muted");
+            builder.CloseComponent();
+        },
+        _ => builder => { }
+    };
+
+    private RenderFragment GenreIcon(string? genre) => genre?.ToLowerInvariant() switch
+    {
+        string g when g.Contains("rpg") => builder =>
+        {
+            builder.OpenComponent(0, typeof(Aspire.WebApp.Components.Icons.IconRpg));
+            builder.AddAttribute(1, "CssClass", "icon icon-muted");
+            builder.CloseComponent();
+        },
+        string g when g.Contains("fps") || g.Contains("shooter") => builder =>
+        {
+            builder.OpenComponent(0, typeof(Aspire.WebApp.Components.Icons.IconFps));
+            builder.AddAttribute(1, "CssClass", "icon icon-muted");
+            builder.CloseComponent();
+        },
+        string g when g.Contains("strategie") || g.Contains("strat") => builder =>
+        {
+            builder.OpenComponent(0, typeof(Aspire.WebApp.Components.Icons.IconStrategy));
+            builder.AddAttribute(1, "CssClass", "icon icon-muted");
+            builder.CloseComponent();
+        },
+        string g when g.Contains("multi") || g.Contains("coop") => builder =>
+        {
+            builder.OpenComponent(0, typeof(Aspire.WebApp.Components.Icons.IconMultiplayer));
+            builder.AddAttribute(1, "CssClass", "icon icon-muted");
+            builder.CloseComponent();
+        },
+        _ => builder => { }
+    };
+
+    private static string Safe(string? value, string fallback) =>
+        string.IsNullOrWhiteSpace(value) ? fallback : value;
+}

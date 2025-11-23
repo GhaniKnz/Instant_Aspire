@@ -1,0 +1,19 @@
+<div id="globe-container">
+    <canvas id="globe-canvas" width="500" height="500" style="width:500px; height:500px;"></canvas>
+</div>
+
+@code {
+    [Inject] IJSRuntime JS { get; set; } = default!;
+
+    [Parameter]
+    public string[]? BadgeLabels { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // Pass optional badge labels to the JS initializer so it can render them as orbiting sprites
+            await JS.InvokeVoidAsync("interactiveGlobe.init", "globe-canvas", BadgeLabels);
+        }
+    }
+}

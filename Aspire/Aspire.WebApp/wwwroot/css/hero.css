@@ -1,0 +1,112 @@
+/* Hero banner + SVG wave styles */
+.hero {
+  position: relative;
+  /* hero background will be an absolutely positioned <img>. */
+  color: #fff;
+  overflow: hidden;
+  min-height: 480px;
+  display: flex;
+  align-items: center;
+  transition: background 400ms ease, min-height 300ms ease;
+
+  /* make the hero full-bleed (edge-to-edge) regardless of page wrapper */
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+}
+/* Responsive background adjustments to control crop/focal point */
+@media (max-width: 1000px) {
+  .hero { background-position: center top; min-height: 420px; }
+}
+@media (max-width: 640px) {
+  .hero { background-position: center 20%; min-height: 360px; }
+  .hero-inner { padding: 36px 20px; }
+  .hero-content h1 { font-size: 1.6rem; }
+}
+
+/* Optional higher-contrast overlay using pseudo element for fine-tuning */
+.hero::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0; bottom: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(0,0,0,0.28), rgba(0,0,0,0.45));
+  z-index: 1;
+  mix-blend-mode: normal;
+}
+.hero-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  gap: 2rem;
+  padding: 48px 28px;
+  box-sizing: border-box;
+}
+.hero-content {
+  flex: 1 1 60%;
+}
+.hero-content h1 {
+  font-size: 2.25rem;
+  margin: 0 0 0.75rem;
+}
+.hero-sub {
+  opacity: 0.9;
+  margin: 0 0 1rem;
+}
+.hero-visual {
+  flex: 1 1 40%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.hero-visual img{ max-width:100%; height:auto; display:block; }
+
+/* absolutely-positioned hero background image element */
+.hero .hero-bg {
+  position: absolute;
+  inset: 0; /* top/right/bottom/left: 0 */
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  z-index: 0;
+  display: block;
+}
+
+/* Wave separator */
+.hero-wave {
+  position: relative;
+  margin-top: -6px; /* avoid small gap */
+  filter: drop-shadow(0 -6px 18px rgba(0,0,0,0.45));
+}
+.hero-wave svg { display:block; width:100%; height:120px; }
+.hero-wave path { fill: var(--games-bg, #050816); transition: fill 240ms ease; }
+
+.games-section {
+  background: var(--games-bg, #050816);
+  padding: 48px 0 96px;
+  transition: background 300ms ease, padding 200ms ease;
+}
+
+/* Smooth separation for other major sections */
+.trend-grid-section,
+.impact-section,
+.badges-section {
+  padding-top: 36px;
+  padding-bottom: 56px;
+}
+
+.impact-grid,
+.trend-grid {
+  transition: transform 220ms ease, box-shadow 220ms ease;
+}
+
+/* subtle card-level lift on hover for aesthetics */
+.trend-card,
+.impact-cards .association-card {
+  transition: transform 220ms cubic-bezier(.2,.9,.3,1), box-shadow 220ms ease;
+}
+.trend-card:hover,
+.impact-cards .association-card:hover { transform: translateY(-6px); box-shadow: 0 18px 40px rgba(0,0,0,0.45); }

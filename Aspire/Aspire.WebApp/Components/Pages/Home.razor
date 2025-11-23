@@ -1,0 +1,223 @@
+@page "/"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = RoleNames.ReaderOrAdmin)]
+@using Aspire.WebApp.Services
+@using Aspire.WebApp.Components.Shared
+@using Aspire.WebApp.Components.Dashboard
+@using Aspire.WebApp.Components.Profile
+@using Aspire.WebApp.Components.Hero
+@inject IGameClient GameClient
+@inject GameStateService GameState
+@inject ILogger<Home> Logger
+
+<PageTitle>Tendances</PageTitle>
+
+<StarfieldBackground />
+
+<Banner Title="Les deals les plus chauds comme sur Instant Gaming." Subtitle="Restez en tête d’affiche avec une sélection inspirée des bannières IG : visuels XXL, promos flash, CTA directs vers les fiches détaillées." ImageUrl="@(FeaturedGame?.CoverUrl ?? FeaturedGame?.ThumbnailUrl)">
+        <div class="hero-actions">
+            <a class="btn-primary btn-large" href="/games">Voir le catalogue</a>
+            <a class="btn-ghost btn-large" href="/favorites">Mes favoris</a>
+        </div>
+        <div class="hero-stats">
+            <article>
+                <span>Jeux suivis</span>
+                <strong>@TrendingCount</strong>
+                <small>Top rafraîchi depuis l’API</small>
+            </article>
+            <article>
+                <span>Plateformes</span>
+                <strong>PC / Console</strong>
+                <small>Filtres alignés sur Instant Gaming</small>
+            </article>
+        </div>
+    </Banner>
+
+<div class="trends-page">
+
+    @* Removed duplicate planet: only the Associations planet remains now *@
+
+    <section class="trend-controls">
+        <header>
+            <div>
+                <h2>Tendances du moment</h2>
+                <p>Inspiré du carrousel Instant Gaming, avec badges de promo et CTA immédiat.</p>
+            </div>
+            <a href="/games">Tout voir →</a>
+        </header>
+        <div class="platform-chips">
+            @foreach (var pill in PlatformFilterProvider.Default)
+            {
+                <a class="chip" href="@($"/games?platform={Uri.EscapeDataString(pill.Key)}")">
+                    <span class="icon">@pill.Icon</span>
+                    <span>@pill.Label</span>
+                </a>
+            }
+        </div>
+    </section>
+
+    <section class="trend-grid-section">
+        @if (isLoading)
+        {
+            <div class="skeleton-grid">
+                @for (var i = 0; i < 6; i++)
+                {
+                    <div class="skeleton-card"></div>
+                }
+            </div>
+        }
+        else if (!string.IsNullOrWhiteSpace(error))
+        {
+            <div class="placeholder">
+                <h3>Impossible de charger les tendances</h3>
+                <p>@error</p>
+                <a class="btn-primary" href="/games">Ouvrir le catalogue</a>
+            </div>
+        }
+        else
+        {
+            <div class="trend-grid">
+                @foreach (var game in trending)
+                {
+                    <a class="trend-card" href="@($"/games/{game.Id}")">
+                        <div class="thumb" style="@BuildCoverStyle(game)">
+                            <span class="platform">@game.Platform</span>
+                        </div>
+                        <div class="card-body">
+                            <h3>@game.Title</h3>
+                            <p class="meta">@game.Genre • @game.Publisher</p>
+                            <p class="excerpt">@Truncate(game.DescriptionShort)</p>
+                            <div class="pricing">
+                                <span class="price">@FormatPrice(game.Price)</span>
+                                <span class="cta">Voir</span>
+                            </div>
+                        </div>
+                    </a>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="impact-section">
+        <header>
+            <div>
+                <p class="badge">Impact global</p>
+                <h2>Associations partenaires</h2>
+                <p>Une terre en rotation et des points lumineux pour chaque association soutenue.</p>
+            </div>
+        </header>
+        <div class="impact-grid">
+            <GlobeAssociations />
+            <div class="impact-cards">
+                @foreach (var assoc in Associations)
+                {
+                    <AssociationCard Model="assoc" />
+                }
+            </div>
+        </div>
+    </section>
+
+    <section class="badges-section">
+        <header>
+            <div>
+                <p class="badge">Récompenses</p>
+                <h2>Badges joueurs & solidaires</h2>
+                <p>Débloquez des badges en ajoutant des jeux ou en soutenant des causes.</p>
+            </div>
+        </header>
+        <UserBadges Badges="UserBadgesList" />
+    </section>
+</div>
+
+@code {
+    private readonly List<GameSummary> trending = [];
+    private bool isLoading = true;
+    private string? error;
+    private readonly List<AssociationCard.AssociationProgress> Associations =
+    [
+        new() { Name = "Gamers For Good", Description = "Soutien aux hôpitaux pédiatriques via tournois solidaires.", Country = "France", CurrentAmount = 52000, TargetAmount = 72000 },
+        new() { Name = "Space Relief", Description = "Aide alimentaire rurale financée par des ventes de jeux.", Country = "Canada", CurrentAmount = 18000, TargetAmount = 30000 },
+        new() { Name = "Pixel Care", Description = "Matériel numérique pour écoles rurales.", Country = "Sénégal", CurrentAmount = 40500, TargetAmount = 50000 }
+    ];
+
+    private readonly List<UserBadges.UserBadge> UserBadgesList =
+    [
+        new("Explorateur", "3 jeux consultés", "🪐", true),
+        new("Bienfaiteur", "50€ versés aux assos", "🎖️", false),
+        new("Vitesse lumière", "5 jeux ajoutés au catalogue", "🚀", true),
+        new("Collectionneur", "10 jeux favoris", "⭐", false)
+    ];
+
+    private GameSummary? FeaturedGame => trending.FirstOrDefault();
+
+    private string HeroBackground
+    {
+        get
+        {
+            var cover = FeaturedGame?.CoverUrl ?? FeaturedGame?.ThumbnailUrl
+                ?? "https://images.igdb.com/igdb/image/upload/t_screenshot_huge/scf87n.png";
+            cover = cover.Replace("'", "%27");
+            return $"background-image:linear-gradient(120deg,rgba(5,6,11,0.95),rgba(5,6,11,0.6)),url('{cover}')";
+        }
+    }
+
+    private int TrendingCount => trending.Count;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (GameState.CachedGames.Count > 0)
+        {
+            trending.AddRange(GameState.CachedGames.Take(8));
+            isLoading = false;
+        }
+
+        await LoadTrendingAsync();
+    }
+
+    private async Task LoadTrendingAsync()
+    {
+        try
+        {
+            var result = await GameClient.GetGamesAsync();
+            trending.Clear();
+            trending.AddRange(result.Take(8));
+            GameState.UpdateCache(result);
+        }
+        catch (HttpRequestException ex)
+        {
+            error = "Impossible de récupérer les données depuis l'API.";
+            Logger.LogError(ex, "Failed to load trending games.");
+        }
+        finally
+        {
+            isLoading = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private static string BuildCoverStyle(GameSummary game)
+    {
+        var cover = string.IsNullOrWhiteSpace(game.CoverUrl) ? game.ThumbnailUrl : game.CoverUrl;
+        cover = string.IsNullOrWhiteSpace(cover)
+            ? "https://images.igdb.com/igdb/image/upload/t_screenshot_big/sc9m4m.png"
+            : cover.Replace("'", "%27");
+        return $"background-image:url('{cover}')";
+    }
+
+    private static string FormatPrice(decimal? price) => price switch
+    {
+        null => "N.C.",
+        0 => "Gratuit",
+        _ => $"{price:0.00} €"
+    };
+
+    private static string Truncate(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return "Pitch à venir. Renseignez rapidement la description courte.";
+        }
+
+        return value.Length > 110 ? $"{value[..107]}…" : value;
+    }
+}

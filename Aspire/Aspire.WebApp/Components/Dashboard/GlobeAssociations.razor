@@ -1,0 +1,10 @@
+@* Replaced the static globe with the holographic blue planet component. *@
+
+<div class="globe-replacement">
+    @* Pass the hero badges' names to the globe so they appear as orbiting sprites *@
+    <InteractiveGlobe BadgeLabels='@(new string[] { "Explorateur", "Bienfaiteur", "Vitesse lumiere", "Collectionneur" })' />
+</div>
+
+@code {
+    // Replaced the CSS/DOM planet with a WebGL interactive globe (Three.js)
+}

@@ -1,0 +1,114 @@
+@using Aspire.WebApp.Clients
+@inject ITodoClient Client
+@implements IDisposable
+
+<AuthorizeView Roles="gestionnaire">
+    <Authorized Context="authState">
+        <EditForm EditContext="editContext" OnValidSubmit="Submit" FormName="add-todo-item-form">
+            <h4>Ajouter une tâche</h4>
+            <div class="mb-3">
+                <label for="todoItem" class="form-label">Titre</label>
+                <InputText type="text"
+                           class="form-control"
+                           id="todoItem"
+                           placeholder="Nouvelle tâche"
+                           @bind-Value="Model!.Title"
+                           required/>
+            </div>
+
+            <div>
+                <ValidationMessage For="() => Model!.Title"/>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Ajouter</button>
+        </EditForm>
+    </Authorized>
+    <NotAuthorized>
+        <p class="alert alert-info mt-3">
+            Cette action est réservée aux utilisateurs possédant le rôle <strong>gestionnaire</strong>.
+        </p>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    [SupplyParameterFromForm]
+    private TodoFormItem? Model { get; set; }
+
+    private EditContext? editContext;
+    private ValidationMessageStore? messageStore;
+
+    [Parameter]
+    public EventCallback OnTodoAdded { get; set; }
+
+    protected override void OnInitialized()
+    {
+        Model ??= new TodoFormItem();
+        InitializeEditContext();
+    }
+
+    private void InitializeEditContext()
+    {
+        if (editContext is not null)
+        {
+            editContext.OnValidationRequested -= HandleValidationRequested;
+        }
+
+        editContext = new EditContext(Model!);
+        editContext.OnValidationRequested += HandleValidationRequested;
+        messageStore = new ValidationMessageStore(editContext);
+    }
+
+    private void HandleValidationRequested(object? sender, ValidationRequestedEventArgs args)
+    {
+        if (Model is null)
+        {
+            return;
+        }
+
+        messageStore?.Clear();
+
+        if (string.IsNullOrWhiteSpace(Model.Title))
+        {
+            messageStore?.Add(() => Model.Title, "Le titre est obligatoire.");
+        }
+
+        if (Model.Title.Length > 100)
+        {
+            messageStore?.Add(() => Model.Title, "Le titre ne peut pas dépasser 100 caractères.");
+        }
+    }
+
+    private async Task Submit()
+    {
+        if (Model is not null)
+        {
+            await Client.CreateTodoItemAsync(new TodoItem
+            {
+                Id = 0,
+                Title = Model.Title,
+            });
+            await OnTodoAdded.InvokeAsync();
+            ResetForm();
+        }
+    }
+
+    private void ResetForm()
+    {
+        Model = new TodoFormItem();
+        InitializeEditContext();
+        StateHasChanged();
+    }
+
+    public class TodoFormItem
+    {
+        public string Title { get; set; } = string.Empty;
+    }
+
+    public void Dispose()
+    {
+        if (editContext is not null)
+        {
+            editContext.OnValidationRequested -= HandleValidationRequested;
+        }
+    }
+}

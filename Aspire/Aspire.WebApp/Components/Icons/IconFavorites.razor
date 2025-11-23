@@ -1,0 +1,10 @@
+<BaseIcon CssClass="@CssClass" Title="@Title">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <path d="M12 20.5S4 15 4 9.5C4 6.42 6.42 4 9.5 4 11.04 4 12.5 4.74 13.35 5.95 14.2 4.74 15.66 4 17.2 4 20.28 4 22.7 6.42 22.7 9.5 22.7 15 14.7 20.5 14.7 20.5L13.35 21.48c-.49.35-1.21.35-1.7 0Z" />
+    </svg>
+</BaseIcon>
+
+@code {
+    [Parameter] public string CssClass { get; set; } = "icon icon-primary";
+    [Parameter] public string Title { get; set; } = "Favoris";
+}

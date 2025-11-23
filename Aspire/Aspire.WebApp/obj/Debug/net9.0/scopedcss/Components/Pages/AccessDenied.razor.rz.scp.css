@@ -1,0 +1,30 @@
+:host[b-ql9sloini6] {
+    display: block;
+}
+
+.access-denied[b-ql9sloini6] {
+    padding: 3rem;
+    border-radius: 28px;
+    background: rgba(127, 29, 29, 0.1);
+    border: 1px solid rgba(248, 113, 113, 0.4);
+    color: #fecaca;
+    text-align: center;
+}
+
+.access-denied h1[b-ql9sloini6] {
+    margin-top: 0;
+    color: #fca5a5;
+}
+
+.access-denied .btn[b-ql9sloini6] {
+    display: inline-block;
+    margin-top: 1.5rem;
+    padding: 0.75rem 1.5rem;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f97316, #ef4444);
+    color: #0b1120;
+    text-decoration: none;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}

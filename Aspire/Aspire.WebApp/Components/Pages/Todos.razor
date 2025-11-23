@@ -1,0 +1,48 @@
+@page "/todos"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@using Aspire.WebApp.Clients
+@inject ITodoClient httpClient
+
+<AddTodoItem OnTodoAdded="OnTodoAddedHandler"></AddTodoItem>
+
+<h3 class="mt-4">Todos</h3>
+
+@if (todos == null)
+{
+    <p>Chargement ...</p>
+}
+else if (todos.Count == 0)
+{
+    <p>Aucune tâche pour le moment.</p>
+}
+else
+{
+    <ul>
+        @foreach (var todo in todos)
+        {
+            <li>@todo.Title</li>
+        }
+    </ul>
+}
+
+@code {
+    private List<TodoItem>? todos = null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTodos();
+    }
+
+    private async Task LoadTodos()
+    {
+        todos = await httpClient.GetTodoItemsAsync();
+        StateHasChanged();
+    }
+
+    private async Task OnTodoAddedHandler()
+    {
+        await LoadTodos();
+    }
+
+}

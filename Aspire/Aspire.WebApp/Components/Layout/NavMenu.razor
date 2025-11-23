@@ -1,0 +1,123 @@
+@using System.Security.Claims
+@using Aspire.WebApp.Components.Icons
+@implements IDisposable
+@inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+
+<header class="main-nav">
+    <div class="brand">
+        <div class="spark">IG</div>
+        <div class="meta">
+            <a href="/">INSTANT ASPIRE</a>
+            <small>Catalogue & Ops</small>
+        </div>
+    </div>
+
+    <nav class="nav-links">
+        <NavLink href="/" Match="NavLinkMatch.All">
+            <IconTrending CssClass="icon icon-primary" /> Tendances
+        </NavLink>
+        <NavLink href="games">
+            <IconCatalogue CssClass="icon icon-primary" /> Catalogue
+        </NavLink>
+        <NavLink href="upcoming">
+            <IconUpcoming CssClass="icon icon-primary" /> Prochaines sorties
+        </NavLink>
+        <NavLink href="favorites">
+            <IconFavorites CssClass="icon icon-primary" /> Mes favoris
+        </NavLink>
+        @if (showAdminNav)
+        {
+            <NavLink href="admin/games">
+                <IconDashboard CssClass="icon icon-primary" /> Gestion des jeux
+            </NavLink>
+        }
+    </nav>
+
+    <div class="nav-actions">
+        <button class="search-button"
+                type="button"
+                aria-label="Rechercher un jeu"
+                @onclick="FocusGlobalSearch">
+            <IconSearch CssClass="icon icon-primary" />
+        </button>
+
+        <div class="user-menu" @onmouseleave="CloseUserMenu">
+            <button class="user-button" type="button" aria-label="Compte" @onclick="ToggleUserMenu">
+                <IconUser CssClass="icon icon-primary" />
+            </button>
+            @if (showUserMenu)
+            {
+                <div class="user-dropdown">
+                    <AuthorizeView>
+                        <Authorized Context="auth">
+                            <div class="user-hello">Bonjour, @auth.User.Identity?.Name</div>
+                            <a href="/profile">Mon compte</a>
+                            <a href="/favorites">Mes favoris</a>
+                            <a href="/db">Base de données</a>
+                            @if (showAdminNav)
+                            {
+                                <a href="/admin/games">Admin jeux</a>
+                            }
+                            <form method="post" action="/authentication/logout" style="display:inline">
+                                <AntiforgeryToken />
+                                <button type="submit">Se déconnecter</button>
+                            </form>
+                        </Authorized>
+                        <NotAuthorized>
+                            <a href="/authentication/login">Se connecter</a>
+                        </NotAuthorized>
+                    </AuthorizeView>
+                </div>
+            }
+        </div>
+    </div>
+</header>
+
+@code {
+    private bool showAdminNav;
+    private bool showUserMenu;
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshAdminStateAsync();
+        AuthenticationStateProvider.AuthenticationStateChanged += HandleAuthenticationStateChanged;
+    }
+
+    // logout is performed via POST to /authentication/logout (server endpoint)
+
+    private async Task RefreshAdminStateAsync()
+    {
+        var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        showAdminNav = HasAdminRole(state.User);
+    }
+
+    private static bool HasAdminRole(ClaimsPrincipal user) =>
+        user.IsInRole(RoleNames.Admin) || user.IsInRole(RoleNames.AdminFr);
+
+    private void FocusGlobalSearch()
+    {
+        var uri = new Uri(NavigationManager.Uri);
+        var baseUri = uri.GetLeftPart(UriPartial.Path);
+        NavigationManager.NavigateTo(baseUri.EndsWith("/games", StringComparison.OrdinalIgnoreCase)
+            ? "/games?focusSearch=1"
+            : "/games?focusSearch=1");
+    }
+
+    private void ToggleUserMenu() => showUserMenu = !showUserMenu;
+
+    private void CloseUserMenu() => showUserMenu = false;
+
+    private void HandleAuthenticationStateChanged(Task<AuthenticationState> task) =>
+        _ = InvokeAsync(async () =>
+        {
+            var state = await task;
+            showAdminNav = HasAdminRole(state.User);
+            showUserMenu = false;
+            StateHasChanged();
+        });
+
+    // logout handled by server POST; no client navigation helper needed
+
+    public void Dispose() => AuthenticationStateProvider.AuthenticationStateChanged -= HandleAuthenticationStateChanged;
+}

@@ -1,0 +1,143 @@
+@using Aspire.WebApp.Clients
+
+<EditForm Model="Model" OnValidSubmit="HandleValidSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="editor-shell">
+        <div class="preview">
+            <img src="@PreviewImage" alt="cover preview" />
+            <p>@PreviewCaption</p>
+        </div>
+
+        <div class="form-grid">
+            <label>
+                Titre
+                <InputText @bind-Value="Model.Title" placeholder="Cyberpunk 2077" />
+                <ValidationMessage For="() => Model.Title" />
+            </label>
+            <label>
+                Sous-titre / édition
+                <InputText @bind-Value="Model.Subtitle" placeholder="Night City Edition" />
+                <ValidationMessage For="() => Model.Subtitle" />
+            </label>
+            <label>
+                Plateforme
+                <InputText @bind-Value="Model.Platform" placeholder="PC, PlayStation..." />
+                <ValidationMessage For="() => Model.Platform" />
+            </label>
+            <label>
+                Genre
+                <InputText @bind-Value="Model.Genre" placeholder="RPG futuriste" />
+                <ValidationMessage For="() => Model.Genre" />
+            </label>
+            <label>
+                Éditeur
+                <InputText @bind-Value="Model.Publisher" placeholder="CD Projekt Red" />
+                <ValidationMessage For="() => Model.Publisher" />
+            </label>
+            <label>
+                Date de sortie
+                <InputDate @bind-Value="Model.ReleaseDate" />
+                <ValidationMessage For="() => Model.ReleaseDate" />
+            </label>
+            <label>
+                Prix (€)
+                <InputNumber TValue="decimal?" @bind-Value="Model.Price" placeholder="29,99" />
+                <ValidationMessage For="() => Model.Price" />
+            </label>
+            <label>
+                Thumbnail URL
+                <InputText @bind-Value="Model.ThumbnailUrl" placeholder="https://images.igdb.com/..." />
+                <ValidationMessage For="() => Model.ThumbnailUrl" />
+            </label>
+            <label>
+                Cover URL
+                <InputText @bind-Value="Model.CoverUrl" placeholder="https://images.igdb.com/..." />
+                <ValidationMessage For="() => Model.CoverUrl" />
+            </label>
+            <label class="full">
+                Description courte
+                <InputTextArea @bind-Value="Model.DescriptionShort" rows="3" placeholder="Pitch marketing court" />
+                <ValidationMessage For="() => Model.DescriptionShort" />
+            </label>
+            <label class="full">
+                Description longue
+                <InputTextArea @bind-Value="Model.DescriptionLong" rows="4" placeholder="Détails, gameplay, features..." />
+                <ValidationMessage For="() => Model.DescriptionLong" />
+            </label>
+            <label class="full">
+                Tags (séparés par des virgules)
+                <InputText @bind-Value="Model.Tags" placeholder="open-world,rpg,story" />
+                <ValidationMessage For="() => Model.Tags" />
+            </label>
+            <label class="full">
+                Editions (une par ligne, format Nom | Description)
+                <InputTextArea @bind-Value="Model.Editions" rows="3" placeholder="Standard | Jeu complet&#10;Deluxe | OST + DLC" />
+                <ValidationMessage For="() => Model.Editions" />
+            </label>
+            <label class="full">
+                Fonctionnalités (une par ligne)
+                <InputTextArea @bind-Value="Model.FeatureList" rows="3" placeholder="Coop cross-play&#10;Monde ouvert" />
+                <ValidationMessage For="() => Model.FeatureList" />
+            </label>
+            <label class="full">
+                Visuels supplémentaires (une URL par ligne)
+                <InputTextArea @bind-Value="Model.GalleryUrls" rows="3" placeholder="https://…&#10;https://…" />
+                <ValidationMessage For="() => Model.GalleryUrls" />
+            </label>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn-primary" disabled="@IsBusy">
+            @(IsNew ? "Ajouter le jeu" : "Enregistrer")
+        </button>
+        <button type="button" class="btn-ghost" @onclick="HandleCancelAsync">Annuler</button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter, EditorRequired]
+    public SaveGameRequest Model { get; set; } = default!;
+
+    [Parameter]
+    public bool IsNew { get; set; } = true;
+
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    [Parameter]
+    public EventCallback<SaveGameRequest> OnSave { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private string PreviewImage
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(Model?.CoverUrl))
+            {
+                return "https://images.igdb.com/igdb/image/upload/t_cover_big/co6c5n.png";
+            }
+
+            return Model.CoverUrl!;
+        }
+    }
+
+    private string PreviewCaption => string.IsNullOrWhiteSpace(Model?.CoverUrl)
+        ? "Collez un lien d'image HD (IGDB, Steam...)."
+        : "Prévisualisation instantanée de la cover fournie.";
+
+    private async Task HandleValidSubmit()
+    {
+        if (OnSave.HasDelegate)
+        {
+            await OnSave.InvokeAsync(Model);
+        }
+    }
+
+    private Task HandleCancelAsync() =>
+        OnCancel.HasDelegate ? OnCancel.InvokeAsync() : Task.CompletedTask;
+}

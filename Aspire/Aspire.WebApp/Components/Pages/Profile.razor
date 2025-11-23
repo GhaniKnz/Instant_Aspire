@@ -1,0 +1,439 @@
+@page "/profile"
+@attribute [Authorize]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Authorization
+@using Aspire.WebApp.Components.Dashboard
+@using AssociationProgressModel = Aspire.WebApp.Components.Dashboard.AssociationCard.AssociationProgress
+@using Aspire.WebApp.Components.Icons
+@using Aspire.WebApp.Components.Profile
+@using Aspire.WebApp.Components.Shared
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager NavigationManager
+
+<StarfieldBackground />
+
+<section class="profile-page">
+    <header class="profile-hero">
+        <div class="profile-identity">
+            <div class="avatar-circle">@initials</div>
+            <div>
+                <p class="overline">Profil Instant Aspire</p>
+                <h1>@userName</h1>
+                <p class="muted">@userEmail</p>
+            </div>
+        </div>
+        <div class="profile-meta">
+            <div>
+                <span class="meta-label">Role</span>
+                <strong class="meta-value">@userRole</strong>
+            </div>
+            <div>
+                <span class="meta-label">Level</span>
+                <strong class="meta-value">Level 4</strong>
+            </div>
+            <div>
+                <span class="meta-label">XP</span>
+                <strong class="meta-value">320 / 500 XP</strong>
+                <div class="xp-bar">
+                    <span style="width:64%"></span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <nav class="profile-tabs" aria-label="Navigation profil">
+        <button class="@TabClass(ProfileTab.Overview)" @onclick="() => SetTab(ProfileTab.Overview)">
+            <IconDashboard CssClass="icon icon-primary" /> Vue d'ensemble
+        </button>
+        <button class="@TabClass(ProfileTab.MyGames)" @onclick="() => SetTab(ProfileTab.MyGames)">
+            <IconCatalogue CssClass="icon icon-primary" /> Mes jeux donnes
+        </button>
+        <button class="@TabClass(ProfileTab.Associations)" @onclick="() => SetTab(ProfileTab.Associations)">
+            <IconFavorites CssClass="icon icon-primary" /> Associations soutenues
+        </button>
+        <button class="@TabClass(ProfileTab.Badges)" @onclick="() => SetTab(ProfileTab.Badges)">
+            <IconTrending CssClass="icon icon-primary" /> Badges et progression
+        </button>
+        <button class="@TabClass(ProfileTab.Settings)" @onclick="() => SetTab(ProfileTab.Settings)">
+            <IconUser CssClass="icon icon-primary" /> Parametres
+        </button>
+    </nav>
+
+    <article class="profile-content">
+        @switch (activeTab)
+        {
+            case ProfileTab.Overview:
+                <div class="overview-panel">
+                    <section class="stats-grid">
+                        @foreach (var stat in overviewStats)
+                        {
+                            <article class="stat-card">
+                                <div class="stat-icon">
+                                    @RenderStatIcon(stat.IconKey)
+                                </div>
+                                <div>
+                                    <p class="overline">@stat.Title</p>
+                                    <h2>@stat.Value</h2>
+                                    <p class="muted">@stat.Subtitle</p>
+                                    <small>@stat.Footnote</small>
+                                </div>
+                            </article>
+                        }
+                    </section>
+
+                    <section class="chart-card">
+                        <header>
+                            <h3>Progression mensuelle</h3>
+                            <p class="muted">Montant estime genere par vos jeux</p>
+                        </header>
+                        <div class="chart-bars">
+                            @foreach (var point in monthlyProgress)
+                            {
+                                <div class="chart-bar">
+                                    <span>@point.Month</span>
+                                    <div class="bar-track">
+                                        <span style="width:@point.ToPercent(600)%;"></span>
+                                    </div>
+                                    <small>@point.Amount.ToString("C0")</small>
+                                </div>
+                            }
+                        </div>
+                    </section>
+
+                    <section class="associations-panel">
+                        <div class="panel-header">
+                            <h3>Associations mises en avant</h3>
+                            <p class="muted">Impact cumule des jeux donnes</p>
+                        </div>
+                        <div class="association-grid">
+                            @foreach (var association in highlightedAssociations)
+                            {
+                                <AssociationCard Model="@association" />
+                            }
+                        </div>
+                        
+                    </section>
+
+                    <section class="activity-panel">
+                        <div class="panel-header">
+                            <h3>Activite recente</h3>
+                            <p class="muted">Historique des sept derniers evenements</p>
+                        </div>
+                        <ul class="timeline">
+                            @foreach (var evt in recentActivity)
+                            {
+                                <li>
+                                    <span class="timeline-icon">@evt.Icon</span>
+                                    <div>
+                                        <strong>@evt.Description</strong>
+                                        <p class="muted">@evt.Date</p>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    </section>
+
+                    <section class="badges-panel">
+                        <div class="panel-header">
+                            <h3>Badges debloques</h3>
+                            <p class="muted">Les quatre derniers succes</p>
+                        </div>
+                        <UserBadges Badges="heroBadges" />
+                        <div class="quests-grid">
+                            @foreach (var quest in quests)
+                            {
+                                <article class="quest-card">
+                                    <h4>@quest.Name</h4>
+                                    <p class="muted">@quest.Description</p>
+                                    <div class="bar-track">
+                                        <span style="width:@quest.ProgressPercent%;"></span>
+                                    </div>
+                                    <small>@quest.Current / @quest.Target (@quest.ProgressPercent.ToString("0")%)</small>
+                                </article>
+                            }
+                        </div>
+                    </section>
+                </div>
+                break;
+
+            case ProfileTab.MyGames:
+                <div class="games-panel">
+                    <header class="panel-header">
+                        <h3>Mes jeux donnes</h3>
+                        <p class="muted">Suivi precis des contributions</p>
+                    </header>
+                    <div class="games-grid">
+                        @foreach (var game in gameContributions)
+                        {
+                            <article class="game-card-entry">
+                                <header>
+                                    <div class="platform-icon">
+                                        @RenderPlatformIcon(game.Platform)
+                                    </div>
+                                    <div>
+                                        <h4>@game.Title</h4>
+                                        <p class="muted">@game.Platform - @game.Status</p>
+                                    </div>
+                                    <span class="tag">@game.Association</span>
+                                </header>
+                                <p>@game.Description</p>
+                                <div class="game-meta">
+                                    <span>Contribution : <strong>@game.EstimatedValue.ToString("C0")</strong></span>
+                                    <span>Mis a jour : @game.LastUpdate.ToShortDateString()</span>
+                                </div>
+                                <button class="pill-button" @onclick="() => NavigateToGame(game.GameId)">Voir la fiche</button>
+                            </article>
+                        }
+                    </div>
+                </div>
+                break;
+
+            case ProfileTab.Associations:
+                <div class="assoc-panel">
+                    <header class="panel-header">
+                        <h3>Associations soutenues</h3>
+                        <p class="muted">Repartition de vos montants</p>
+                    </header>
+                    <div class="assoc-summary">
+                        <div>
+                            <p class="overline">Montant total genere</p>
+                            <h2>845 EUR</h2>
+                        </div>
+                        <div>
+                            <p class="overline">Associations aidees</p>
+                            <h2>@associationBreakdown.Count</h2>
+                        </div>
+                        <div>
+                            <p class="overline">Top association</p>
+                            <h2>@associationBreakdown.First().Name</h2>
+                            <small>@associationBreakdown.First().Amount.ToString("C0")</small>
+                        </div>
+                    </div>
+                    <div class="assoc-breakdown">
+                        @foreach (var share in associationBreakdown)
+                        {
+                            <article>
+                                <div class="assoc-row">
+                                    <strong>@share.Name</strong>
+                                    <span>@share.Amount.ToString("C0")</span>
+                                </div>
+                                <div class="bar-track">
+                                    <span style="width:@share.ToPercent(associationBreakdown.Max(s => s.Amount))%;"></span>
+                                </div>
+                                <small>@share.Country</small>
+                            </article>
+                        }
+                    </div>
+                </div>
+                break;
+
+            case ProfileTab.Badges:
+                <div class="badges-full-panel">
+                    <header class="panel-header">
+                        <h3>Badges et progression</h3>
+                        <p class="muted">Continuez vos actions solidaires</p>
+                    </header>
+                    <div class="level-strip">
+                        <div>
+                            <span class="overline">Niveau actuel</span>
+                            <strong>Niveau 4</strong>
+                        </div>
+                        <div>
+                            <span class="overline">XP restante</span>
+                            <strong>180 XP pour le niveau 5</strong>
+                        </div>
+                        <div class="xp-bar large">
+                            <span style="width:64%"></span>
+                        </div>
+                    </div>
+                    <UserBadges Badges="allBadges" />
+                </div>
+                break;
+
+            case ProfileTab.Settings:
+                <div class="settings-panel">
+                    <header class="panel-header">
+                        <h3>Parametres du compte</h3>
+                        <p class="muted">Ces options seront synchronisees avec Keycloak</p>
+                    </header>
+                    <ul class="settings-list">
+                        <li>
+                            <strong>Notifications catalogue</strong>
+                            <p class="muted">Recevoir un resume hebdomadaire</p>
+                            <button type="button" class="pill-button">Configurer</button>
+                        </li>
+                        <li>
+                            <strong>Liens plateformes</strong>
+                            <p class="muted">Associez un identifiant Steam, Xbox ou PSN</p>
+                            <button type="button" class="pill-button">Connecter</button>
+                        </li>
+                        <li>
+                            <strong>Protection du compte</strong>
+                            <p class="muted">Double authentification et politique de session</p>
+                            <button type="button" class="pill-button">Ouvrir Keycloak</button>
+                        </li>
+                    </ul>
+                </div>
+                break;
+        }
+    </article>
+</section>
+
+@code {
+    private ProfileTab activeTab = ProfileTab.Overview;
+    private string userName = "Joueur Instant Aspire";
+    private string userEmail = "contact@instantaspire.dev";
+    private string userRole = "lecteur";
+    private string initials = "IA";
+
+    private readonly IReadOnlyList<ProfileStat> overviewStats =
+    [
+        new("Jeux donnes", "23 jeux", "Depuis votre inscription", "+5 ce mois-ci", "catalogue"),
+        new("Montant collecte", "845 EUR", "Argent estime pour les assos", "Objectif 1 000 EUR", "euro"),
+        new("Associations aidees", "5", "Sur 12 partenaires actifs", "Top : Pixel Care", "heart"),
+        new("Engagement", "Niveau 4", "Donateur engage", "Encore 180 XP", "level")
+    ];
+
+    private readonly IReadOnlyList<MonthlyProgressPoint> monthlyProgress =
+    [
+        new("Jan", 120),
+        new("Fev", 95),
+        new("Mar", 180),
+        new("Avr", 140),
+        new("Mai", 210),
+        new("Juin", 100)
+    ];
+
+    private readonly IReadOnlyList<AssociationProgressModel> highlightedAssociations =
+    [
+        new() { Name = "Pixel Care", Country = "Senegal", Description = "Equipement numerique des ecoles", CurrentAmount = 320, TargetAmount = 500 },
+        new() { Name = "Gamers For Good", Country = "France", Description = "Cliniques pediatriques", CurrentAmount = 260, TargetAmount = 400 },
+        new() { Name = "Space Relief", Country = "Canada", Description = "Aide alimentaire rurale", CurrentAmount = 180, TargetAmount = 350 }
+    ];
+
+    private readonly IReadOnlyList<ProfileEvent> recentActivity =
+    [
+        new("[G]", "Ajout de Hades (Switch)", "20/06/2025"),
+        new("[H]", "25 EUR reverses a Pixel Care", "18/06/2025"),
+        new("[S]", "Badge Explorateur debloque", "16/06/2025"),
+        new("[G]", "Cyberpunk 2077 vendu", "12/06/2025"),
+        new("[SAT]", "Nouvelle association : Space Relief", "08/06/2025"),
+        new("[G]", "Ajout de Sea of Stars (PC)", "05/06/2025"),
+        new("[H]", "15 EUR reverses a Retro Aid", "01/06/2025")
+    ];
+
+    private readonly IReadOnlyList<UserBadges.UserBadge> heroBadges =
+    [
+        new("Explorateur", "3 jeux consultes", "[ROCKET]", true),
+        new("Bienfaiteur", "50 EUR verses aux assos", "[MEDAL]", true),
+        new("Vitesse lumiere", "5 jeux ajoutes", "[FLASH]", true),
+        new("Collectionneur", "10 jeux favoris", "[S]", false)
+    ];
+
+    private readonly IReadOnlyList<QuestProgress> quests =
+    [
+        new("Starter Pack", "Donner 5 jeux", 3, 5),
+        new("Tour du monde", "Soutenir 3 associations differentes", 2, 3),
+        new("Cap 1 000 EUR", "Atteindre 1 000 EUR generes", 845, 1000)
+    ];
+
+    private readonly IReadOnlyList<GameContribution> gameContributions =
+    [
+        new("1", "Cyberpunk 2077", "PC", "Space Relief", "Vendu", 45, new DateTime(2025, 6, 12), "Version collector, vendue en 48 h"),
+        new("2", "Hades", "Nintendo", "Pixel Care", "En catalogue", 32, new DateTime(2025, 6, 20), "Cartouche Switch et artbook"),
+        new("3", "Sea of Stars", "PlayStation", "Retro Aid", "En attente", 25, new DateTime(2025, 6, 5), "Edition PS5 neuve"),
+        new("4", "Forza Horizon 5", "Xbox", "Gamers For Good", "Vendu", 38, new DateTime(2025, 5, 28), "Bundle Ultimate" )
+    ];
+
+    private readonly IReadOnlyList<AssociationShare> associationBreakdown =
+    [
+        new("Pixel Care", "Senegal", 320),
+        new("Gamers For Good", "France", 260),
+        new("Space Relief", "Canada", 180),
+        new("Retro Aid", "USA", 85)
+    ];
+
+    private readonly IReadOnlyList<UserBadges.UserBadge> allBadges =
+    [
+        new("Explorateur", "3 jeux consultes", "[ROCKET]", true),
+        new("Bienfaiteur", "50 EUR verses", "[MEDAL]", true),
+        new("Vitesse lumiere", "5 jeux ajoutes", "[FLASH]", true),
+        new("Collectionneur", "10 favoris", "[S]", false),
+        new("Ambassadeur", "3 associations aidees", "[GLOBE]", true),
+        new("Strategie", "Focalise sur un genre", "[TARGET]", false)
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = state.User;
+        if (user.Identity?.IsAuthenticated == true)
+        {
+            userName = user.Identity.Name ?? user.FindFirst(ClaimTypes.GivenName)?.Value ?? userName;
+            userEmail = user.FindFirst(ClaimTypes.Email)?.Value ?? userEmail;
+            var roleClaim = user.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Role)?.Value;
+            userRole = string.IsNullOrWhiteSpace(roleClaim) ? userRole : roleClaim;
+            initials = BuildInitials(userName);
+        }
+    }
+
+    private static string BuildInitials(string name) => string.Join(string.Empty, name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Take(2)
+        .Select(part => char.ToUpperInvariant(part[0])));
+
+    private string TabClass(ProfileTab tab) => tab == activeTab ? "tab active" : "tab";
+
+    private void SetTab(ProfileTab tab) => activeTab = tab;
+
+    private void NavigateToGame(string id) => NavigationManager.NavigateTo($"/games/{id}");
+
+    private RenderFragment RenderStatIcon(string key) => key switch
+    {
+        "catalogue" => builder => { builder.OpenComponent<IconCatalogue>(0); builder.AddAttribute(1, "CssClass", "icon icon-accent"); builder.CloseComponent(); },
+        "euro" => builder => { builder.OpenComponent<IconSearch>(0); builder.AddAttribute(1, "CssClass", "icon icon-accent"); builder.CloseComponent(); },
+        "heart" => builder => { builder.OpenComponent<IconFavorites>(0); builder.AddAttribute(1, "CssClass", "icon icon-accent"); builder.CloseComponent(); },
+        _ => builder => { builder.OpenComponent<IconTrending>(0); builder.AddAttribute(1, "CssClass", "icon icon-accent"); builder.CloseComponent(); }
+    };
+
+    private RenderFragment RenderPlatformIcon(string platform) => platform switch
+    {
+        "PC" => builder => { builder.OpenComponent<IconPc>(0); builder.AddAttribute(1, "CssClass", "icon icon-accent"); builder.CloseComponent(); },
+        "PlayStation" => builder => { builder.OpenComponent<IconPlaystation>(0); builder.AddAttribute(1, "CssClass", "icon icon-accent"); builder.CloseComponent(); },
+        "Xbox" => builder => { builder.OpenComponent<IconXbox>(0); builder.AddAttribute(1, "CssClass", "icon icon-accent"); builder.CloseComponent(); },
+        "Nintendo" => builder => { builder.OpenComponent<IconNintendo>(0); builder.AddAttribute(1, "CssClass", "icon icon-accent"); builder.CloseComponent(); },
+        _ => builder => { builder.AddContent(0, platform); }
+    };
+
+    private enum ProfileTab
+    {
+        Overview,
+        MyGames,
+        Associations,
+        Badges,
+        Settings
+    }
+
+    private sealed record ProfileStat(string Title, string Value, string Subtitle, string Footnote, string IconKey);
+
+    private sealed record MonthlyProgressPoint(string Month, decimal Amount)
+    {
+        public double ToPercent(decimal max) => max <= 0 ? 0 : (double)(Amount / max * 100);
+    }
+
+    private sealed record ProfileEvent(string Icon, string Description, string Date);
+
+    private sealed record QuestProgress(string Name, string Description, int Current, int Target)
+    {
+        public double ProgressPercent => Target <= 0 ? 0 : Math.Clamp((double)Current / Target * 100, 0, 100);
+    }
+
+    private sealed record GameContribution(string GameId, string Title, string Platform, string Association, string Status, decimal EstimatedValue, DateTime LastUpdate, string Description);
+
+    private sealed record AssociationShare(string Name, string Country, decimal Amount)
+    {
+        public double ToPercent(decimal max) => max <= 0 ? 0 : (double)(Amount / max * 100);
+    }
+}
+

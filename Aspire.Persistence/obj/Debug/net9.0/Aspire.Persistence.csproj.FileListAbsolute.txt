@@ -1,0 +1,12 @@
+C:\Users\abdelghani.kenouz\Desktop\Master__Cybersec\Dotnet\TP_Aspire\Aspire.Persistence\bin\Debug\net9.0\Aspire.Persistence.deps.json
+C:\Users\abdelghani.kenouz\Desktop\Master__Cybersec\Dotnet\TP_Aspire\Aspire.Persistence\bin\Debug\net9.0\Aspire.Persistence.dll
+C:\Users\abdelghani.kenouz\Desktop\Master__Cybersec\Dotnet\TP_Aspire\Aspire.Persistence\bin\Debug\net9.0\Aspire.Persistence.pdb
+C:\Users\abdelghani.kenouz\Desktop\Master__Cybersec\Dotnet\TP_Aspire\Aspire.Persistence\obj\Debug\net9.0\Aspire.Persistence.csproj.AssemblyReference.cache
+C:\Users\abdelghani.kenouz\Desktop\Master__Cybersec\Dotnet\TP_Aspire\Aspire.Persistence\obj\Debug\net9.0\Aspire.Persistence.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\abdelghani.kenouz\Desktop\Master__Cybersec\Dotnet\TP_Aspire\Aspire.Persistence\obj\Debug\net9.0\Aspire.Persistence.AssemblyInfoInputs.cache
+C:\Users\abdelghani.kenouz\Desktop\Master__Cybersec\Dotnet\TP_Aspire\Aspire.Persistence\obj\Debug\net9.0\Aspire.Persistence.AssemblyInfo.cs
+C:\Users\abdelghani.kenouz\Desktop\Master__Cybersec\Dotnet\TP_Aspire\Aspire.Persistence\obj\Debug\net9.0\Aspire.Persistence.csproj.CoreCompileInputs.cache
+C:\Users\abdelghani.kenouz\Desktop\Master__Cybersec\Dotnet\TP_Aspire\Aspire.Persistence\obj\Debug\net9.0\Aspire.Persistence.dll
+C:\Users\abdelghani.kenouz\Desktop\Master__Cybersec\Dotnet\TP_Aspire\Aspire.Persistence\obj\Debug\net9.0\refint\Aspire.Persistence.dll
+C:\Users\abdelghani.kenouz\Desktop\Master__Cybersec\Dotnet\TP_Aspire\Aspire.Persistence\obj\Debug\net9.0\Aspire.Persistence.pdb
+C:\Users\abdelghani.kenouz\Desktop\Master__Cybersec\Dotnet\TP_Aspire\Aspire.Persistence\obj\Debug\net9.0\ref\Aspire.Persistence.dll

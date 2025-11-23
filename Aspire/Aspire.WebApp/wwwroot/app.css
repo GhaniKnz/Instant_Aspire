@@ -1,0 +1,459 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+@import url('./css/hero.css');
+
+:root {
+    color-scheme: dark;
+    --bg: #05060b;
+    --bg-secondary: #0e121c;
+    --text: #f4f6ff;
+    --text-muted: #97a4c6;
+    --glow: #ff5f1f;
+    --accent: #ff7b39;
+    --accent-2: #7a5bff;
+    --border: rgba(255, 255, 255, 0.08);
+    --card: rgba(20, 24, 38, 0.92);
+    --danger: #ff7b7b;
+    font-family: 'Poppins', 'Space Grotesk', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+html,
+body {
+    min-height: 100%;
+}
+
+body {
+    margin: 0;
+    background-color: var(--bg);
+    background-image: radial-gradient(circle at top, rgba(255, 111, 97, 0.15), transparent 45%),
+        radial-gradient(circle at 20% 20%, rgba(122, 91, 255, 0.25), transparent 50%),
+        radial-gradient(circle at 80% 0%, rgba(255, 95, 31, 0.25), transparent 45%),
+        linear-gradient(120deg, #05060b, #090c14 40%, #05060b);
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='800' viewBox='0 0 1600 800'%3E%3Cg fill-opacity='0.03'%3E%3Cpath d='M0 0h1v800H0zM50 0h1v800h-1zM100 0h1v800h-1zM150 0h1v800h-1z'/%3E%3C/g%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: -1;
+}
+
+a {
+    color: var(--accent);
+    text-decoration: none;
+    transition: color 200ms;
+}
+
+a:hover {
+    color: #ffd1b4;
+}
+
+button,
+input,
+textarea,
+select {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+    border: none;
+    border-radius: 14px;
+    padding: 0.85rem 1.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease;
+    position: relative;
+    overflow: hidden;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.btn-primary {
+    background: linear-gradient(120deg, var(--glow), var(--accent-2));
+    color: #05060b;
+    box-shadow: 0 15px 30px rgba(255, 95, 31, 0.35);
+    border: none;
+}
+
+.btn-primary:hover:not(:disabled) {
+    transform: translateY(-3px);
+    box-shadow: 0 22px 44px rgba(255, 95, 31, 0.45);
+}
+
+.btn-primary:active:not(:disabled) {
+    transform: translateY(-1px);
+}
+
+.btn-primary::after,
+.btn-ghost::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(255, 255, 255, 0.25), transparent 55%);
+    opacity: 0;
+    transition: opacity 180ms ease;
+    pointer-events: none;
+}
+
+.btn-primary:hover::after,
+.btn-ghost:hover::after {
+    opacity: 0.4;
+}
+
+.btn-ghost {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.btn-ghost:hover:not(:disabled) {
+    transform: translateY(-2px);
+}
+
+.btn-float:hover:not(:disabled) {
+    transform: translateY(-4px) scale(1.01);
+    box-shadow: 0 20px 38px rgba(255, 95, 31, 0.35);
+}
+
+.btn-large {
+    padding: 1rem 2.5rem;
+    font-size: 1rem;
+    border-radius: 999px;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 1.1rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    gap: 0.35rem;
+}
+
+.content {
+    padding-top: 1.1rem;
+}
+
+.placeholder {
+    padding: 3rem;
+    border-radius: 24px;
+    border: 1px dashed rgba(255, 255, 255, 0.12);
+    color: #c6cae4;
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.validation-message {
+    color: var(--danger);
+    font-size: 0.85rem;
+}
+
+.valid.modified:not([type='checkbox']) {
+    outline: 1px solid var(--accent);
+}
+
+.invalid {
+    outline: 1px solid var(--danger);
+}
+
+.blazor-error-boundary {
+    background: #2b0f0f;
+    padding: 1rem 1rem 1rem 3.7rem;
+    color: white;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.blazor-error-boundary::after {
+    content: 'Une erreur est survenue.';
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, rgba(255, 95, 31, 0.8), rgba(122, 91, 255, 0.8));
+    border-radius: 999px;
+}
+
+/* ---------- Starfield background ---------- */
+.starfield {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.starfield-layer {
+    position: absolute;
+    inset: -20%;
+    background-repeat: repeat;
+    background-image: radial-gradient(1px 1px at 20px 30px, rgba(255,255,255,0.8), transparent 60%),
+                      radial-gradient(1px 1px at 100px 80px, rgba(255,255,255,0.6), transparent 60%),
+                      radial-gradient(2px 2px at 200px 150px, rgba(255,255,255,0.9), transparent 60%);
+    opacity: 0.7;
+}
+
+.layer-slow {
+    animation: star-pan 120s linear infinite;
+}
+
+.layer-fast {
+    animation: star-pan 80s linear infinite;
+    opacity: 0.5;
+}
+
+@keyframes star-pan {
+    from { transform: translate3d(0,0,0); }
+    to   { transform: translate3d(10%, 10%, 0); }
+}
+
+/* ---------- Globe associations ---------- */
+.globe-container {
+    display: grid;
+    grid-template-columns: minmax(260px, 320px) 1fr;
+    gap: 1.5rem;
+    align-items: center;
+    padding: 1.5rem;
+    border-radius: 28px;
+    background: rgba(8, 10, 19, 0.8);
+    border: 1px solid var(--border);
+    box-shadow: 0 25px 45px rgba(0, 0, 0, 0.55);
+}
+
+.globe-earth {
+    position: relative;
+    width: 100%;
+    max-width: 320px;
+    aspect-ratio: 1;
+    margin: 0 auto;
+    border-radius: 50%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.06), transparent 60%);
+}
+
+.globe-earth img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    animation: spin-earth 30s linear infinite;
+    filter: saturate(1.05);
+}
+
+@keyframes spin-earth {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+
+.globe-marker {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.8);
+    background: radial-gradient(circle, #ff7b39 0%, #ff5f1f 60%, rgba(255,255,255,0.1) 100%);
+    box-shadow: 0 0 12px rgba(255,95,31,0.6);
+    cursor: pointer;
+    transition: transform 120ms ease;
+}
+
+.globe-marker:hover {
+    transform: scale(1.2);
+}
+
+.globe-tooltip {
+    padding: 1rem;
+    background: rgba(5,6,11,0.9);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    box-shadow: 0 20px 35px rgba(0,0,0,0.45);
+}
+
+.globe-tooltip h4 {
+    margin: 0 0 0.35rem;
+}
+
+.globe-progress {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    overflow: hidden;
+    margin: 0.35rem 0 0.25rem;
+}
+
+.globe-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ff5f1f, #ff9640);
+    width: 0;
+    animation: fillBar 1.2s ease forwards;
+}
+
+@keyframes fillBar {
+    from { width: 0; }
+}
+
+/* ---------- Association cards ---------- */
+.association-card {
+    background: rgba(10, 12, 20, 0.9);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 1rem 1.25rem;
+    box-shadow: 0 18px 30px rgba(0,0,0,0.45);
+}
+
+.association-card .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.association-card .badge {
+    background: rgba(255,95,31,0.15);
+    color: #ffd1a6;
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255,95,31,0.3);
+}
+
+.association-card .card-desc {
+    color: #cdd3f2;
+    margin: 0.35rem 0;
+}
+
+.association-card .card-amounts {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-weight: 700;
+}
+
+.association-card .muted {
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.progress-bar {
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.06);
+    overflow: hidden;
+    margin: 0.4rem 0;
+}
+
+.progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ff5f1f, #ff9640);
+    width: 0;
+    animation: fillBar 1.1s ease forwards;
+}
+
+/* ---------- Badges ---------- */
+.badge-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+}
+
+.badge-item {
+    display: grid;
+    grid-template-columns: 52px 1fr;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: rgba(8,10,19,0.85);
+    align-items: center;
+    transition: transform 140ms ease;
+}
+
+.badge-item:hover { transform: translateY(-3px); }
+
+.badge-item.locked { opacity: 0.4; }
+
+.badge-item.unlocked {
+    background: linear-gradient(135deg, rgba(255,95,31,0.12), rgba(122,91,255,0.12));
+    box-shadow: 0 12px 28px rgba(0,0,0,0.35);
+}
+
+.badge-icon {
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    background: rgba(255,255,255,0.08);
+    font-size: 1.4rem;
+}
+
+.badge-body h5 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.badge-body p {
+    margin: 0.2rem 0 0;
+    color: var(--text-muted);
+}
+
+@keyframes badge-pop {
+    0% { transform: scale(0.5); opacity: 0; box-shadow: none; }
+    60% { transform: scale(1.1); opacity: 1; box-shadow: 0 0 20px rgba(255,160,0,0.8); }
+    100% { transform: scale(1); box-shadow: 0 0 10px rgba(255,160,0,0.4); }
+}
+
+.badge-item.unlocked { animation: badge-pop 0.6s ease-out; }
+
+/* ---------- Icones réutilisables ---------- */
+.icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    stroke-width: 1.6;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Prevent horizontal overflow caused by full-bleed hero trick */
+html, body {
+    overflow-x: hidden;
+}
+
+.icon-lg {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+.icon-primary {
+    color: #ff7b39;
+    stroke: currentColor;
+}
+
+.icon-muted {
+    color: #97a4c6;
+    stroke: currentColor;
+}

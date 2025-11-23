@@ -1,0 +1,143 @@
+@page "/favorites"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = RoleNames.ReaderOrAdmin)]
+@implements IDisposable
+@using Aspire.WebApp.Services
+@inject GameStateService GameState
+@inject IGameClient GameClient
+@inject ILogger<Favorites> Logger
+
+<PageTitle>Mes favoris</PageTitle>
+
+<div class="favorites-page">
+    <section class="favorites-hero">
+        <div>
+            <p class="badge">Collection perso</p>
+            <h1>Vos coups de cœur Instant Aspire</h1>
+            <p>
+                Marquez vos titres préférés depuis le catalogue pour les retrouver ici, avec leurs infos clefs et un
+                accès direct aux fiches détaillées.
+            </p>
+        </div>
+        <div class="hero-meta">
+            <span class="count">@favoriteGames.Count</span>
+            <p>jeux suivis</p>
+            <small>Filtrés et mis en cache par GameStateService.</small>
+        </div>
+    </section>
+
+    <section class="favorites-content">
+        @if (isLoading)
+        {
+            <div class="skeleton-grid">
+                @for (var i = 0; i < 3; i++)
+                {
+                    <div class="skeleton-card"></div>
+                }
+            </div>
+        }
+        else if (!string.IsNullOrWhiteSpace(error))
+        {
+            <div class="placeholder error">
+                <h2>Impossible d'actualiser vos favoris</h2>
+                <p>@error</p>
+                <a class="btn-primary" href="/games">Retourner au catalogue</a>
+            </div>
+        }
+        else if (favoriteGames.Count == 0)
+        {
+            <div class="placeholder">
+                <h2>Aucun favori pour le moment</h2>
+                <p>Sélectionnez l'icône de cœur sur une carte jeu pour l'épingler ici.</p>
+                <a class="btn-primary" href="/games">Ouvrir le catalogue</a>
+            </div>
+        }
+        else
+        {
+            <div class="grid">
+                @foreach (var game in favoriteGames)
+                {
+                    <GameCard Game="game"
+                              EnableFavoriteToggle="true"
+                              IsFavorite="true"
+                              OnToggleFavorite="ToggleFavoriteAsync" />
+                }
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private readonly List<GameSummary> favoriteGames = [];
+    private bool isLoading = true;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        GameState.FavoritesChanged += HandleFavoritesChanged;
+        await LoadFavoritesAsync();
+    }
+
+    private async Task LoadFavoritesAsync()
+    {
+        isLoading = true;
+        error = null;
+        favoriteGames.Clear();
+
+        var favoriteIds = GameState.FavoriteIds.ToArray();
+
+        if (favoriteIds.Length == 0)
+        {
+            isLoading = false;
+            return;
+        }
+
+        foreach (var id in favoriteIds)
+        {
+            if (GameState.TryGetCachedGame(id, out var cached) && cached is not null)
+            {
+                favoriteGames.Add(cached);
+                continue;
+            }
+
+            try
+            {
+                var detail = await GameClient.GetGameDetailAsync(id);
+                if (detail is not null)
+                {
+                    var summary = detail.ToSummary();
+                    GameState.UpsertGame(summary);
+                    favoriteGames.Add(summary);
+                }
+            }
+            catch (HttpRequestException ex)
+            {
+                Logger.LogWarning(ex, "Unable to refresh favorite {Id}", id);
+                error ??= "Certaines fiches n'ont pas pu être chargées.";
+            }
+        }
+
+        favoriteGames.Sort((a, b) => string.Compare(a.Title, b.Title, StringComparison.OrdinalIgnoreCase));
+        isLoading = false;
+    }
+
+    private Task ToggleFavoriteAsync(GameSummary summary)
+    {
+        GameState.ToggleFavorite(summary.Id);
+        return Task.CompletedTask;
+    }
+
+    private void HandleFavoritesChanged()
+    {
+        _ = InvokeAsync(async () =>
+        {
+            await LoadFavoritesAsync();
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        GameState.FavoritesChanged -= HandleFavoritesChanged;
+    }
+}

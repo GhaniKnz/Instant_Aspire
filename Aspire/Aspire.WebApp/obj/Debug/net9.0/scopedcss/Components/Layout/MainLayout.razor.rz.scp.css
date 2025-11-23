@@ -1,0 +1,40 @@
+:host[b-u1gloocs6d] {
+    display: block;
+    min-height: 100vh;
+}
+
+.page[b-u1gloocs6d] {
+    min-height: 100vh;
+    background: #050816;
+    color: #f8fafc;
+}
+
+main[b-u1gloocs6d] {
+    padding-top: 4.5rem;
+    background: radial-gradient(circle at top, rgba(15, 34, 57, 0.55), transparent 45%),
+        linear-gradient(180deg, rgba(8, 12, 24, 0.95), rgba(5, 8, 22, 0.98));
+    min-height: calc(100vh - 4.5rem);
+}
+
+article[b-u1gloocs6d] {
+    padding: 2.5rem clamp(1.5rem, 4vw, 4rem);
+}
+
+#blazor-error-ui[b-u1gloocs6d] {
+    background: #b91c1c;
+    bottom: 0;
+    display: none;
+    left: 0;
+    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+    color: white;
+}
+
+#blazor-error-ui .dismiss[b-u1gloocs6d] {
+    cursor: pointer;
+    position: absolute;
+    right: 0.75rem;
+    top: 0.5rem;
+}
